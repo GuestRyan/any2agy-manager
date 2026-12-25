@@ -11,6 +11,7 @@ import { McpStdioPool } from '../../lib/mcp-stdio-pool.mjs';
 import { LocalPanelHttpHost } from '../../lib/local-http-host.mjs';
 import { CdpPanelHost } from '../../lib/cdp-panel-host.mjs';
 import { createReloadController } from '../../lib/reload-controller.mjs';
+import { createAutoResumeService } from '../../lib/auto-resume-service.mjs';
 
 function defaultLog(message) {
   try { process.stderr.write('[' + PLUGIN_ID + ' ' + new Date().toISOString() + '] ' + message + '\n'); } catch { /* 忽略日志写入失败 */ }
@@ -49,6 +50,11 @@ export async function startNativePanelsHost(options = {}) {
     const cur = readConfig({ env, dataDir });
     const next = { ...cur };
     if (typeof patch.titlebarReload === 'boolean') next.titlebarReload = patch.titlebarReload;
+    if (typeof patch.autoResumeOnWeeklyReset === 'boolean') next.autoResumeOnWeeklyReset = patch.autoResumeOnWeeklyReset;
+    if (typeof patch.autoResumePrompt === 'string') {
+      const trimmed = patch.autoResumePrompt.trim();
+      if (trimmed) next.autoResumePrompt = trimmed.slice(0, 200);
+    }
     if (patch.enabled && typeof patch.enabled === 'object' && !Array.isArray(patch.enabled)) {
       next.enabled = { ...cur.enabled, ...patch.enabled };
     }
@@ -56,9 +62,18 @@ export async function startNativePanelsHost(options = {}) {
     await reloadConfig();
     return saved;
   };
+  const autoResumeService = options.autoResumeService || createAutoResumeService({
+    dataDir,
+    appDataDir: options.appDataDir || env.ANTIGRAVITY_APP_DATA_DIR,
+    getConfig: () => readConfig({ env, dataDir }),
+    env,
+    log,
+  });
   const httpHost = new LocalPanelHttpHost({
     pool,
     log,
+    autoResumeService,
+    onAutoResumeTrigger: (summary) => panelHost?.notifyAutoResumeCheck?.(summary),
     onRescan: async () => {
       await reloadConfig();
       return registry.panels();
@@ -75,7 +90,15 @@ export async function startNativePanelsHost(options = {}) {
     env,
     dataDir,
     log,
+    autoResumeService,
     getShowReloadButton: () => readConfig({ env, dataDir }).titlebarReload !== false,
+    getAutoResumeConfig: () => {
+      const cfg = readConfig({ env, dataDir });
+      return {
+        enabled: cfg.autoResumeOnWeeklyReset !== false,
+        prompt: cfg.autoResumePrompt || '继续',
+      };
+    },
     onReloadRequest: (mode) => reloadController.execute(mode),
     ...hostOptions,
   });
@@ -124,6 +147,7 @@ export async function startNativePanelsHost(options = {}) {
       if (!configChanged && !panelsChanged) return;
       if (!panelsChanged) {
         await panelHost.setReloadButtonVisible(next.titlebarReload !== false);
+        await panelHost.setAutoResumeConfig(next.autoResumeOnWeeklyReset !== false, next.autoResumePrompt || '继续');
         return;
       }
       lastPanelsSignature = signature;
@@ -148,6 +172,21 @@ export async function startNativePanelsHost(options = {}) {
     manifestTimer = setInterval(onConfigChange, manifestScanIntervalMs);
     if (typeof manifestTimer.unref === 'function') manifestTimer.unref();
   }
+  const autoResumeIntervalMs = options.autoResumeIntervalMs === undefined ? 30_000 : Number(options.autoResumeIntervalMs) || 0;
+  let autoResumeTimer = null;
+  if (autoResumeIntervalMs > 0) {
+    autoResumeTimer = setInterval(() => {
+      if (stopped || panelHost.role !== 'leader') return;
+      const cfg = readConfig({ env, dataDir });
+      if (cfg.autoResumeOnWeeklyReset === false) return;
+      autoResumeService.evaluate({ forceScan: false, forceQuota: false }).then((res) => {
+        if (res && (res.resetTriggered || (res.summary?.eligibleCount || 0) > 0)) {
+          panelHost.notifyAutoResumeCheck(res.summary).catch(() => {});
+        }
+      }).catch((err) => log('auto-resume tick failed: ' + String(err && err.message || err)));
+    }, autoResumeIntervalMs);
+    if (typeof autoResumeTimer.unref === 'function') autoResumeTimer.unref();
+  }
   await panelHost.start();
   if (!stopped && panelHost.role === 'leader') warm('startup');
   log('sidecar ready: http=' + httpHost.origin + ' role=' + panelHost.role + ' state=' + panelHost.state + ' dataDir=' + dataDir);
@@ -156,6 +195,7 @@ export async function startNativePanelsHost(options = {}) {
     stopping = (async () => {
       stopped = true;
       if (manifestTimer) { clearInterval(manifestTimer); manifestTimer = null; }
+      if (autoResumeTimer) { clearInterval(autoResumeTimer); autoResumeTimer = null; }
       if (options.watchConfig !== false) { try { fs.unwatchFile(configFile, onConfigChange); } catch { /* ignore */ } }
       panelHost.removeListener('leader', onLeader);
       try { await panelHost.close(); } catch (err) { log('panel host close error: ' + String(err && err.message || err)); }
@@ -167,7 +207,7 @@ export async function startNativePanelsHost(options = {}) {
     return stopping;
   };
   return {
-    pluginId: PLUGIN_ID, version: PLUGIN_VERSION, dataDir, configFile, registry, pool, httpHost, panelHost, reloadController,
+    pluginId: PLUGIN_ID, version: PLUGIN_VERSION, dataDir, configFile, registry, pool, httpHost, panelHost, reloadController, autoResumeService,
     get warmPromise() { return warmPromise; },
     health() { return { service: PLUGIN_ID, version: PLUGIN_VERSION, pid: process.pid, httpOrigin: httpHost.origin, uptimeMs: httpHost.startedAt ? Date.now() - httpHost.startedAt : 0, config: readConfig({ env, dataDir }), host: panelHost.health() }; },
     reloadConfig, updateHostConfig, stop,
