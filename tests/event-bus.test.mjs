@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import http from 'node:http';
 import { createEventBus, eventBridgePath, LIFECYCLE_HOOKS } from '../lib/event-bus.mjs';
 import { LocalPanelHttpHost } from '../lib/local-http-host.mjs';
 
-test('event-bus 持久化事件、生成并清理 event-bridge.json，且支持 Bearer 与 ?token= 鉴权', async (t) => {
+test('event-bus 持久化事件、生成并清理 event-bridge.json，且严格隔离 eventToken 与页面 token', async (t) => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dsnp-ev-'));
   t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -46,11 +47,32 @@ test('event-bus 持久化事件、生成并清理 event-bridge.json，且支持 
   const getJson = await getRes.json();
   assert.equal(getJson.event.payload.activeCount, 1);
 
-  // Read all via page token query
-  const allRes = await fetch(host.origin + '/api/events?token=' + encodeURIComponent(host.token));
+  // Strict token isolation: page ?token= cannot access /api/events*, eventToken cannot access normal routes
+  assert.equal((await fetch(host.origin + '/api/events?token=' + encodeURIComponent(host.token))).status, 401);
+  assert.equal((await fetch(host.origin + '/api/events/onPilotDispatch?token=' + encodeURIComponent(host.token))).status, 401);
+  assert.equal((await fetch(host.origin + '/healthz', { headers: { Authorization: 'Bearer ' + host.eventToken } })).status, 401);
+
+  // Read all via dedicated eventToken Bearer
+  const allRes = await fetch(host.origin + '/api/events', {
+    headers: { Authorization: 'Bearer ' + host.eventToken },
+  });
   assert.equal(allRes.status, 200);
   const allJson = await allRes.json();
   assert.equal(allJson.events.onPilotDispatch.payload.active, true);
+
+  // Reject spoofed Host header (DNS-rebinding defense)
+  const spoofStatus = await new Promise((resolve, reject) => {
+    const req = http.request({
+      hostname: '127.0.0.1',
+      port: host.port,
+      path: '/api/events',
+      method: 'GET',
+      headers: { Authorization: 'Bearer ' + host.eventToken, Host: 'evil.example:80' },
+    }, (res) => { res.resume(); resolve(res.statusCode); });
+    req.on('error', reject);
+    req.end();
+  });
+  assert.equal(spoofStatus, 403);
 
   // Clean up only own descriptor
   assert.equal(bus.removeOwnBridgeDescriptor(process.pid + 999), false);

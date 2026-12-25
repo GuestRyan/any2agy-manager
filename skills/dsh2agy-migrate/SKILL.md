@@ -5,7 +5,7 @@ description: 将 DeepSeek Harness (DSH) 插件规范化迁移至 Antigravity (AG
 
 # DSH → Antigravity 插件迁移规范（dsh2agy-migrate）
 
-本技能定义从 DSH（`~/.dsh/profiles/desktop`）向 Antigravity（`~/.gemini/config/plugins/`）迁移插件的标准闭环流程，并与 `dsh2agy-native-panels`（v1.1.0）的清单发现、共享桥与热重载接口直接对接。
+本技能定义从 DSH（`~/.dsh/profiles/desktop`）向 Antigravity（`~/.gemini/config/plugins/`）迁移插件的完整标准流程，并与 `dsh2agy-native-panels`（v1.1.1）的清单发现、共享桥与热重载接口直接对接。
 
 ## 四阶段标准流程
 
@@ -23,7 +23,7 @@ description: 将 DeepSeek Harness (DSH) 插件规范化迁移至 Antigravity (AG
    - Node.js 版本要求（宿主基线 `>=20`）。
    - DSH 或 Electron 专有运行时导入（典型案例：`dsh-prime-memory@0.36.2+` 经传递依赖导入 `@deepseek-ai/dsh-llm`）。
    - 原生模块（`.node`）、系统权限、子进程常驻需求或外部二进制依赖。
-2. **MCP App 资源契约**：确认是否能暴露符合 `ui://<id>/app.html` 的单页 HTML 资源及无副作用（或幂等）的初始化工具（`initTool`）。
+2. **MCP App 资源协议约定**：确认是否能暴露符合 `ui://<id>/app.html` 的单页 HTML 资源及无副作用（或重复执行返回相同结果）的初始化工具（`initTool`）。
    - 未安装 `dsh2agy-native-panels` 时，插件**不得**在工具 `_meta` 声明 `com.google.antigravity/ui.entrypoints`，也不得在常驻 `sidecar.json` 启用 `has_web_ui: true` 或 `ui_config`。
    - 面板视觉与动效须符合 `docs/PANEL_STYLE_SPEC.md`（`TCB_Style_S1` 液态玻璃规范、离线 Google Sans Flex 字体、`panel.mood` 声明与零 `transition: all` / `scale(0)` / `ease-in`）。
 3. **数据与安全边界**：明确持久化目录（优先隔离至 `~/.gemini/antigravity/plugin_data/<plugin-id>/`），确认不写入 DSH 生产配置、不回显凭据令牌、不绑定非回环地址。
@@ -31,7 +31,7 @@ description: 将 DeepSeek Harness (DSH) 插件规范化迁移至 Antigravity (AG
    - `hybrid`（默认推荐）：优先连接上游共享 HTTP 桥（`native-bridge.json`），失败时回退私有 stdio。
    - `shared-http`：仅连接上游已常驻的共享 HTTP MCP 桥。
    - `stdio`：仅由宿主按需拉起私有 stdio 子进程（自动注入 `AGY_NATIVE_PANELS_STDIO_CHILD=1`）。
-   - `widget-overlay`：内嵌挂件类插件（如小江挂件，需传入防重复全局悬浮环境变量，如 `WHALE_NO_OVERLAY=1`）。
+   - `widget-overlay`：内嵌挂件类插件（如小江挂件，需传入防重复全局悬浮环境变量，如 `XIAOJIANG_NO_OVERLAY=1`）。
    - `mcp-only`：无可视化面板，仅作为 MCP 工具插件安装，不写入 `native-panel.json`。
 
 ### 阶段三：最小适配层迁移
