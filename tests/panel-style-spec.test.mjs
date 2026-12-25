@@ -33,9 +33,9 @@ test('Google Sans Flex 离线字体内联与 Mood 解析正常', () => {
   assert.deepEqual([...SUPPORTED_PANEL_MOODS], ['blue', 'indigo', 'emerald', 'rose', 'amber', 'slate']);
   assert.equal(resolvePanelMood('pilot'), 'indigo');
   assert.equal(resolvePanelMood('memory'), 'emerald');
-  assert.equal(resolvePanelMood('whale'), 'blue');
+  assert.equal(resolvePanelMood('xiaojiang'), 'blue');
   assert.equal(resolvePanelMood('workbuddy'), 'amber');
-  assert.equal(resolvePanelMood('whale', 'rose'), 'rose');
+  assert.equal(resolvePanelMood('xiaojiang', 'rose'), 'rose');
   assert.equal(resolvePanelMood('unknown', 'invalid'), 'blue');
 });
 
@@ -95,7 +95,7 @@ test('local-http-host 注入 panel mood 与离线字体且不泄露 token', asyn
   fs.copyFileSync(fixtureSource, serverFile);
   fs.writeFileSync(htmlFile, '<!doctype html><html><head><title>mood-test</title></head><body>ok</body></html>');
   const panel = {
-    id: 'whale',
+    id: 'xiaojiang',
     title: '小江挂件',
     mood: 'amber',
     enabled: true,
@@ -110,8 +110,8 @@ test('local-http-host 注入 panel mood 与离线字体且不泄露 token', asyn
   const httpHost = new LocalPanelHttpHost({ pool, panelWaitMs: 2000 });
   context.after(async () => { await httpHost.stop(); await pool.close({ timeoutMs: 1000 }); fs.rmSync(temp, { recursive: true, force: true }); });
   await httpHost.start();
-  await pool.prewarm('whale');
-  const res = await fetch(httpHost.panelUrl('whale'));
+  await pool.prewarm('xiaojiang');
+  const res = await fetch(httpHost.panelUrl('xiaojiang'));
   assert.equal(res.status, 200);
   const text = await res.text();
   assert.ok(text.includes('data:font/woff2;base64,'));

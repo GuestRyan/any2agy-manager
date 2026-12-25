@@ -312,7 +312,7 @@ test('sidecar periodically discovers a fourth manifest panel, serves it, then re
     ...process.env, AGY_NATIVE_PANELS_DATA_DIR: dataDir, AGY_NATIVE_PANELS_PLUGINS_DIR: pluginsDir,
     AGY_NATIVE_PANELS_DISABLE_FALLBACK: '1', AGY_NATIVE_PANELS_NODE: process.execPath,
     AGY_NATIVE_PANELS_FORCE_STDIO: '1', ANTIGRAVITY_CDP_PORT_FILE: path.join(dir, 'missing-port'), AGY_BROWSER_ACTIVE_PORT_FILE: path.join(dir, 'missing-port'),
-    AGY_WHALE_DATA_DIR: whaleDir, AGY_DSH_PILOT_HOME: pilotHome, PRIME_MEMORY_DATA_DIR: memoryDir, DSH_MEMORY_DATA_DIR: memoryDir,
+    AGY_XIAOJIANG_DATA_DIR: whaleDir, AGY_DSH_PILOT_HOME: pilotHome, PRIME_MEMORY_DATA_DIR: memoryDir, DSH_MEMORY_DATA_DIR: memoryDir,
     PRIME_MEMORY_DISABLE_EMBED: '1', PRIME_MEMORY_ALLOW_WRITE: '0', NODE_USE_ENV_PROXY: '0',
   };
   const logs = [];

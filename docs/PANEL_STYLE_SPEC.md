@@ -142,7 +142,7 @@ const result = await host.callBridge('tools/call', {
 
 | `mood` | 深色主色 | 浅色主色 | 推荐场景（内置默认） |
 | --- | --- | --- | --- |
-| `blue` | `#60a5fa` | `#2563eb` | 状态概览与悬浮挂件（`whale`，也是未识别值时的默认色） |
+| `blue` | `#60a5fa` | `#2563eb` | 状态概览与悬浮挂件（`xiaojiang`，也是未识别值时的默认色） |
 | `indigo` | `#4a82ff` | `#023591` | 通信与会话编排（`pilot`） |
 | `emerald` | `#57B87A` | `#1f7340` | 记忆、知识与记录（`memory`） |
 | `rose` | `#ff859d` | `#be123c` | 媒体、审批与校验 |

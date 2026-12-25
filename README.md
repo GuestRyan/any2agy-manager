@@ -1,12 +1,12 @@
 # dsh2agy-native-panels
 
-> 版本 `1.1.0` | Node.js `>=20` | 零第三方依赖
+> 版本 `1.1.1` | Node.js `>=20` | 零第三方依赖
 
 Antigravity 原生面板宿主：把本机 MCP App（如 Agy-DSH通信、记忆库、小江挂件）从远程沙箱迁移到本机回环 HTTP iframe，通过本地 sidecar 预热 MCP 服务，并经 CDP 在主窗口注入原生侧栏入口。
 
 ## 主要功能
 
-- **声明式面板发现**：扫描 `~/.gemini/config/plugins/*/native-panel.json` 动态加载面板，未提供清单时保留三款内建兼容定义（`pilot`、`memory`、`whale`）。
+- **声明式面板发现**：扫描 `~/.gemini/config/plugins/*/native-panel.json` 动态加载面板，未提供清单时保留三款内建兼容定义（`pilot`、`memory`、`xiaojiang`）。
 - **统一视觉规范（`TCB_Style_S1`）与离线字体**：内置 `assets/fonts/` Google Sans Flex 可变字体并通过 `lib/panel-style-spec.mjs` 注入 Base64 `@font-face`、深空/瓷白双主题、三层液态玻璃与 6 色 Mood 色盘（详见 [docs/PANEL_STYLE_SPEC.md](docs/PANEL_STYLE_SPEC.md)）。
 - **右上角热重载按钮（可开关，`titlebarReload`）**：默认在 Antigravity 标题栏 Powertools 图标左侧注入 28×28 热重载按钮。左键不断对话热重载全部 `dsh2agy-*` 后台服务与面板；右键菜单仅提供「重载插件服务 / 刷新当前界面 / 重启 Antigravity（二次点击确认）」，不包含隐藏按钮选项。按钮显隐与其他宿主开关统一在「面板设置」中管理（也可通过 `GET/PUT /api/config` 读写 `titlebarReload`）。
 - **内建宿主设置双入口（`GET /host/settings`）**：内置遵循 `TCB_Style_S1` 与离线 Google Sans Flex 的宿主设置页（自动跟随 Antigravity 明暗主题），同时在左侧栏原生面板组底部与 Antigravity 原生设置窗口目录（「原生面板 → 面板设置」）中注入独立入口，集中提供 `titlebarReload` 开关、三种重载动作、「神奇功能」（周额度重置自动续跑开关、续跑指令与立即检测）、已托管面板启停开关与插件目录重扫。切换开关时原地热更新，不关闭当前打开的设置页。
@@ -48,9 +48,11 @@ tests/                            单元、集成与 Chromium E2E 测试
 | `POST` | `/api/auto-resume/ack` | 确认自动续跑执行结果 |
 | `POST` | `/api/auto-resume/trigger` | 立即执行一次周额度与转录扫描检测 |
 | `POST` | `/api/auto-resume/quota-push` | 接收渲染层推送的额度快照并触发检测 |
+| `POST` / `GET` | `/api/events/:hook` | 生命周期事件总线（`onPilotDispatch` 等），支持专用 Bearer 令牌与 `?token=` 鉴权 |
+| `GET` | `/api/events` | 读取全部生命周期事件最新状态 |
 | `GET` | `/host/settings` | 宿主内建原生面板设置界面（`TCB_Style_S1`） |
 
-预留事件端点：`POST /api/events/:hook`（`onContextChange`、`onQuotaReset`、`onSessionStart`、`onThemeChange`、`onCostTick`、`onBranchChange`）。
+支持钩子：`onContextChange`、`onQuotaReset`、`onSessionStart`、`onThemeChange`、`onCostTick`、`onBranchChange`、`onPilotDispatch`。
 
 ## 面板清单示例（`native-panel.json`）
 

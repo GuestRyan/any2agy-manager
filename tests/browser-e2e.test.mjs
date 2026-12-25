@@ -99,7 +99,7 @@ test('真实 Chromium：本地 iframe、导航插入、鼠标切换、保活与�
       ...process.env, NODE_USE_ENV_PROXY: '0', AGY_NATIVE_PANELS_DATA_DIR: path.join(temp, 'data'), AGY_NATIVE_PANELS_NODE: process.execPath,
       AGY_NATIVE_PANELS_PLUGINS_DIR: path.join(temp, 'plugins-empty'), AGY_NATIVE_PANELS_FORCE_STDIO: '1',
       ANTIGRAVITY_CDP_PORT_FILE: portFile, AGY_BROWSER_ACTIVE_PORT_FILE: portFile,
-      AGY_WHALE_DATA_DIR: path.join(temp, 'whale'), AGY_DSH_PILOT_HOME: path.join(temp, 'pilot'),
+      AGY_XIAOJIANG_DATA_DIR: path.join(temp, 'xiaojiang'), AGY_DSH_PILOT_HOME: path.join(temp, 'pilot'),
       PRIME_MEMORY_DATA_DIR: path.join(temp, 'memory'), DSH_MEMORY_DATA_DIR: path.join(temp, 'memory'),
       PRIME_MEMORY_DISABLE_EMBED: '1', PRIME_MEMORY_ALLOW_WRITE: '0',
     };
@@ -129,7 +129,7 @@ test('真实 Chromium：本地 iframe、导航插入、鼠标切换、保活与�
 
     const initial = await getHealth();
     assert.equal(initial.ok, true, 'injected host is healthy');
-    assert.equal(initial.version, '1.1.0');
+    assert.equal(initial.version, '1.1.1');
     assert.equal(initial.protocolVersion, '2026-01-26');
     assert.equal(initial.forceReset, true);
     assert.equal(initial.mounted, true);
@@ -139,7 +139,7 @@ test('真实 Chromium：本地 iframe、导航插入、鼠标切换、保活与�
     assert.equal(initial.visible, false);
     assert.equal(initial.iframeCount, 0, '首次点击前不创建 iframe');
     assert.deepEqual(initial.navOrder, ['[new-conversation-button]', '[automations-button]', 'div', '[native-panels]', 'span', '[plugin-nav-items]']);
-    assert.deepEqual(initial.buttons.map((b) => [b.id, b.title, b.connected]), [['pilot', 'Agy-DSH通信', true], ['memory', '记忆库', true], ['whale', '小江挂件', true], ['__host_settings__', '面板设置', true]]);
+    assert.deepEqual(initial.buttons.map((b) => [b.id, b.title, b.connected]), [['pilot', 'Agy-DSH通信', true], ['memory', '记忆库', true], ['xiaojiang', '小江挂件', true], ['__host_settings__', '面板设置', true]]);
     assert.equal(initial.sidebarSettingsAttached, true);
     for (const button of initial.buttons) {
       assert.equal(button.height, '32px'); assert.equal(button.fontSize, '14px'); assert.equal(button.gap, '8px');
@@ -188,8 +188,8 @@ test('真实 Chromium：本地 iframe、导航插入、鼠标切换、保活与�
     assert.deepEqual(frame.overlay, { left: opened.layout.left, top: opened.layout.top, width: opened.layout.width, height: opened.layout.height });
     assert.deepEqual(frame.iframe, frame.overlay, 'iframe 精确覆盖主视区容器'); assert.equal(frame.aria, 'false'); assert.equal(frame.activePanel, 'pilot');
 
-    // 依次用真实鼠标打开 memory、whale：各自完成握手，前一个只隐藏并保活。
-    for (const id of ['memory', 'whale']) {
+    // 依次用真实鼠标打开 memory、xiaojiang：各自完成握手，前一个只隐藏并保活。
+    for (const id of ['memory', 'xiaojiang']) {
       const current = await getHealth(); const target = current.buttons.find((button) => button.id === id); const point = center(target.rect);
       await clickAt(point.x, point.y);
       await pause(() => { const b = bridgeOf(id); return b && b.connected && b.initialized ? b : null; }, id + ' MCP Apps handshake');
@@ -199,10 +199,10 @@ test('真实 Chromium：本地 iframe、导航插入、鼠标切换、保活与�
       assert.equal(bridgeOf(id).hasToolResult, true); assert.equal(h.buttons.find((button) => button.id === id).active, true);
     }
     const allBridges = host.health().bridges;
-    assert.deepEqual(allBridges.map((b) => b.panelId).sort(), ['memory', 'pilot', 'whale']);
+    assert.deepEqual(allBridges.map((b) => b.panelId).sort(), ['memory', 'pilot', 'xiaojiang']);
     assert.ok(allBridges.every((b) => b.connected && b.initialized && b.hasToolResult && b.handled >= 2), '三款真实前端全部完成初始化');
-    const hidden = await renderer().evaluate(`['pilot','memory','whale'].map(function(id){var f=document.querySelector('[data-dsnp-frame='+id+']');return {id:id,display:getComputedStyle(f).display,aria:f.getAttribute('aria-hidden'),connected:f.isConnected};})`);
-    assert.deepEqual(hidden, [{ id: 'pilot', display: 'none', aria: 'true', connected: true }, { id: 'memory', display: 'none', aria: 'true', connected: true }, { id: 'whale', display: 'block', aria: 'false', connected: true }]);
+    const hidden = await renderer().evaluate(`['pilot','memory','xiaojiang'].map(function(id){var f=document.querySelector('[data-dsnp-frame='+id+']');return {id:id,display:getComputedStyle(f).display,aria:f.getAttribute('aria-hidden'),connected:f.isConnected};})`);
+    assert.deepEqual(hidden, [{ id: 'pilot', display: 'none', aria: 'true', connected: true }, { id: 'memory', display: 'none', aria: 'true', connected: true }, { id: 'xiaojiang', display: 'block', aria: 'false', connected: true }]);
     const report = { target: host.target.url, transport: host.WebSocketImpl === NodeLoopbackWebSocket ? 'loopback-fallback' : 'native', attachCount: host.attachCount, panels: allBridges.map((b) => ({ panelId: b.panelId, appName: b.appName, handled: b.handled })), frontendSnapshots: dialogCalls.slice(), durations: {} };
 
     // 切回已加载的 pilot：只改变 display，无新建 iframe；记录真实同步耗时。
@@ -211,7 +211,7 @@ test('真实 Chromium：本地 iframe、导航插入、鼠标切换、保活与�
     const switched = await pause(async () => { const h = await getHealth(); return h.active === 'pilot' && h.visible && h.lastOpen.panelId === 'pilot' && h.lastOpen.mode === 'switch' && h.buttons[0].active ? h : null; }, 'cached pilot direct switch', 3000);
     assert.equal(switched.iframeCount, 3); assert.equal(switched.lastOpen.created, false); assert.equal(switched.delivered >= 3, true); report.durations.switchBackMs = switched.lastOpen.ms;
     assert.ok(switched.lastOpen.ms < 10, '切回已加载 iframe 的同步耗时应低于 10ms，实测 ' + switched.lastOpen.ms);
-    assert.deepEqual((await renderer().evaluate(`['pilot','memory','whale'].map(function(id){return getComputedStyle(document.querySelector('[data-dsnp-frame='+id+']')).display;})`)), ['block', 'none', 'none']);
+    assert.deepEqual((await renderer().evaluate(`['pilot','memory','xiaojiang'].map(function(id){return getComputedStyle(document.querySelector('[data-dsnp-frame='+id+']')).display;})`)), ['block', 'none', 'none']);
 
     // 主区域重排由 ResizeObserver 跟随，不需要重新打开面板。
     await renderer().evaluate(`(function(){var s=document.getElementById('sidebar');s.style.width='300px';s.style.flexBasis='300px';})()`);

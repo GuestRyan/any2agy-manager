@@ -96,7 +96,7 @@ test('HTTP /api/auto-resume* 全链路鉴权、上报、周重置检测与确认
 });
 
 test('设置页包含「神奇功能」并支持跟随明暗主题', () => {
-  const html = renderHostSettingsHtml({ version: '1.1.0' });
+  const html = renderHostSettingsHtml({ version: '1.1.1' });
   assert.ok(html.includes('aria-label="神奇功能"'));
   assert.ok(html.includes('id="toggle-auto-resume"'));
   assert.ok(html.includes('id="input-auto-resume-prompt"'));

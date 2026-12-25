@@ -41,7 +41,7 @@ test('sidecar starts real MCP panels, serves authenticated loopback HTML, hot-re
     AGY_NATIVE_PANELS_DATA_DIR: dataDir, AGY_NATIVE_PANELS_NODE: process.execPath,
     AGY_NATIVE_PANELS_PLUGINS_DIR: pluginsDir, AGY_NATIVE_PANELS_FORCE_STDIO: '1',
     ANTIGRAVITY_CDP_PORT_FILE: portFile, AGY_BROWSER_ACTIVE_PORT_FILE: portFile,
-    AGY_WHALE_DATA_DIR: whaleData, AGY_DSH_PILOT_HOME: pilotHome,
+    AGY_XIAOJIANG_DATA_DIR: whaleData, AGY_DSH_PILOT_HOME: pilotHome,
     PRIME_MEMORY_DATA_DIR: memoryData, DSH_MEMORY_DATA_DIR: memoryData, PRIME_MEMORY_DISABLE_EMBED: '1', PRIME_MEMORY_ALLOW_WRITE: '0',
   };
   const logs = [];
@@ -49,7 +49,7 @@ test('sidecar starts real MCP panels, serves authenticated loopback HTML, hot-re
   t.after(async () => { try { await runtime.stop(); } catch { /* already stopped by test */ } });
   const token = runtime.httpHost.token;
   assert.equal(runtime.registry.panels().every((panel) => panel.enabled), true, 'default config enables all three panels');
-  assert.equal(runtime.registry.panels().map((panel) => panel.id).join(','), 'pilot,memory,whale');
+  assert.equal(runtime.registry.panels().map((panel) => panel.id).join(','), 'pilot,memory,xiaojiang');
   assert.equal(runtime.panelHost.role, 'leader');
   assert.equal(runtime.panelHost.state, 'waiting-target');
   assert.equal(runtime.httpHost.origin.startsWith('http://127.0.0.1:'), true);
@@ -58,8 +58,8 @@ test('sidecar starts real MCP panels, serves authenticated loopback HTML, hot-re
   assert.ok(logs.some((line) => line.includes('sidecar ready') && !line.includes(token)));
 
   const warm = await runtime.warmPromise;
-  assert.deepEqual(Object.fromEntries(Object.entries(warm).map(([id, info]) => [id, info.phase])), { pilot: 'ready', memory: 'ready', whale: 'ready' });
-  const initialPids = Object.fromEntries(['pilot', 'memory', 'whale'].map((id) => [id, runtime.pool.status(id).pid]));
+  assert.deepEqual(Object.fromEntries(Object.entries(warm).map(([id, info]) => [id, info.phase])), { pilot: 'ready', memory: 'ready', xiaojiang: 'ready' });
+  const initialPids = Object.fromEntries(['pilot', 'memory', 'xiaojiang'].map((id) => [id, runtime.pool.status(id).pid]));
   for (const [id, pid] of Object.entries(initialPids)) assert.ok(Number.isInteger(pid) && pidAlive(pid), id + ' process should be alive');
   assert.ok(cdpHits.length >= 1 && cdpHits.every((line) => line === 'GET /json/list'), 'host discovery only queries /json/list while waiting for a renderer target: ' + cdpHits.join(', '));
   assert.equal(runtime.panelHost.attached, false);
@@ -72,10 +72,10 @@ test('sidecar starts real MCP panels, serves authenticated loopback HTML, hot-re
   const health = await publicJson(healthRes);
   assert.equal(health.ok, true);
   assert.equal(health.service, 'dsh2agy-native-panels');
-  assert.equal(health.version, '1.1.0');
+  assert.equal(health.version, '1.1.1');
   const healthText = JSON.stringify(health);
   assert.equal(healthText.includes(token), false, 'health forbids token echo');
-  for (const id of ['pilot', 'memory', 'whale']) {
+  for (const id of ['pilot', 'memory', 'xiaojiang']) {
     const res = await fetch(runtime.httpHost.origin + '/panel/' + id + '?token=' + encodeURIComponent(token));
     assert.equal(res.status, 200, id + ' HTML status');
     assert.match(res.headers.get('content-type') || '', /^text\/html; charset=utf-8/i);
@@ -83,7 +83,7 @@ test('sidecar starts real MCP panels, serves authenticated loopback HTML, hot-re
     assert.equal(res.headers.get('x-frame-options'), null);
     assert.match(res.headers.get('content-security-policy'), /^frame-ancestors 'self' http:\/\/127\.0\.0\.1:\* http:\/\/localhost:\* http:\/\/\[::1\]:\*$/);
     const html = await res.text();
-    assert.ok(html.length > 100000, id + ' HTML unexpectedly small');
+    assert.ok(html.length > (id === 'xiaojiang' ? 10000 : 100000), id + ' HTML unexpectedly small');
     assert.ok(html.includes('dsh-native-panel-host'), 'theme/bootstrap marker injected');
     assert.equal(html.includes(token), false, 'served HTML must not contain the session token');
   }
@@ -104,7 +104,7 @@ test('sidecar starts real MCP panels, serves authenticated loopback HTML, hot-re
   const stillPilot = await fetch(runtime.httpHost.origin + '/panel/pilot?token=' + encodeURIComponent(token));
   assert.equal(stillPilot.status, 200);
   await stillPilot.arrayBuffer();
-  assert.ok(logs.some((line) => line.includes('config reloaded') && line.includes('panels=pilot:on,memory:off,whale:on') && line.includes('enabled=pilot,whale')));
+  assert.ok(logs.some((line) => line.includes('config reloaded') && line.includes('panels=pilot:on,memory:off,xiaojiang:on') && line.includes('enabled=pilot,xiaojiang')));
 
   // Re-enable through an explicit reload: a fresh MCP process is prewarmed and serves HTML again.
   diskConfig.enabled.memory = true;
@@ -122,7 +122,7 @@ test('sidecar starts real MCP panels, serves authenticated loopback HTML, hot-re
   await sleep(100);
   assert.equal(runtime.registry.panels().find((panel) => panel.id === 'memory').enabled, true, 'watcher does not undo the completed reload');
 
-  const finalPids = Object.values(Object.fromEntries(['pilot', 'memory', 'whale'].map((id) => [id, runtime.pool.status(id).pid])));
+  const finalPids = Object.values(Object.fromEntries(['pilot', 'memory', 'xiaojiang'].map((id) => [id, runtime.pool.status(id).pid])));
   assert.equal(finalPids.length, 3);
   for (const pid of finalPids) assert.equal(pidAlive(pid), true);
   const origin = runtime.httpHost.origin;

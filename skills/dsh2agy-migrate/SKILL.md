@@ -93,7 +93,7 @@ description: 将 DeepSeek Harness (DSH) 插件规范化迁移至 Antigravity (AG
 | --- | --- | --- | --- |
 | `agy-dsh-pilot` | 已接入（内建 `pilot`） | `hybrid` | `onSessionStart`, `onThemeChange` |
 | `dsh-prime-memory` | 已接入（内建 `memory`，含 DSH stub hook） | `hybrid` | `onContextChange`, `onSessionStart` |
-| `dsh-whale-widget` | 已接入（内建 `whale`，`WHALE_NO_OVERLAY=1`） | `widget-overlay` | `onThemeChange`, `onQuotaReset` |
+| `dsh2agy-xiaojiang` | 已接入（内建 `xiaojiang`，`XIAOJIANG_NO_OVERLAY=1`） | `widget-overlay` | `onPilotDispatch`, `onThemeChange` |
 | `@changfenhuang/dsh-genui` | 已迁移 `dsh2agy-genui` | `mcp-only` / `stdio` | `onThemeChange` |
 | `dsh-ops` | 已迁移 `dsh2agy-ops` | `mcp-only` | `onSessionStart` |
 | `dsh-context` | 候选迁移（上下文监控） | `hybrid` | `onContextChange`, `onSessionStart` |

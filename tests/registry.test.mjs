@@ -16,7 +16,7 @@ test('清单与 sidecar 声明符合插件规范', () => {
   const sidecar = json('sidecars/native-panels/sidecar.json');
   assert.equal(plugin.name, 'dsh2agy-native-panels');
   assert.equal(plugin.displayName, '原生面板宿主');
-  assert.equal(plugin.version, '1.1.0');
+  assert.equal(plugin.version, '1.1.1');
   assert.equal(plugin.logo, 'assets/logo.svg');
   const svg = fs.readFileSync(path.join(ROOT, plugin.logo), 'utf8');
   assert.match(svg, /^<svg[\s>]/);
@@ -28,14 +28,14 @@ test('清单与 sidecar 声明符合插件规范', () => {
   assert.match(pkg.engines.node, />=?20/);
   assert.deepEqual(sidecar, {
     command: 'node', args: ['main.mjs'], restart_policy: 'always', has_web_ui: false,
-    env: { NODE_USE_ENV_PROXY: '0', AGY_NATIVE_PANELS_VERSION: '1.1.0' },
+    env: { NODE_USE_ENV_PROXY: '0', AGY_NATIVE_PANELS_VERSION: '1.1.1' },
   });
   assert.ok(fs.existsSync(path.join(ROOT, 'sidecars', 'native-panels', sidecar.args[0])));
 });
 
 test('固定三面板定义、顺序、环境变量与资源 URI', () => {
-  assert.equal(registry.PLUGIN_VERSION, '1.1.0');
-  assert.deepEqual(registry.PANEL_IDS, ['pilot', 'memory', 'whale']);
+  assert.equal(registry.PLUGIN_VERSION, '1.1.1');
+  assert.deepEqual(registry.PANEL_IDS, ['pilot', 'memory', 'xiaojiang']);
   const pilot = registry.getRawDefinition('pilot');
   assert.equal(pilot.title, 'Agy-DSH通信');
   assert.equal(pilot.iconPath, '~/.gemini/config/plugins/agy-dsh-pilot/assets/logo.svg');
@@ -52,17 +52,16 @@ test('固定三面板定义、顺序、环境变量与资源 URI', () => {
   assert.deepEqual(memory.env, { PRIME_MEMORY_WAIT_VECTOR_MS: '0' });
   assert.equal(memory.resourceUri, 'ui://prime-memory/app.html');
   assert.equal(memory.initTool, 'memory_open_explorer');
-  const whale = registry.getRawDefinition('whale');
-  assert.equal(whale.title, '小江挂件');
-  assert.equal(whale.iconPath, '~/.gemini/config/plugins/dsh2agy-whale-widget/assets/icon.png');
-  assert.equal(whale.command, 'node');
-  assert.deepEqual(whale.args, ['~/.gemini/config/plugins/dsh2agy-whale-widget/dist/mcp-server.mjs']);
-  assert.deepEqual(whale.env, { WHALE_NO_OVERLAY: '1' });
-  // 上游 mcp-server 只认 ui://whale/app.html；请求中的 ui://dsh-whale-widget/app.html 作为兼容别名。
-  assert.equal(whale.resourceUri, 'ui://whale/app.html');
-  assert.equal(whale.resourceUriFallback, 'ui://dsh-whale-widget/app.html');
-  assert.equal(whale.initTool, 'whale_open_widget');
-  assert.deepEqual(whale.initArgs, {});
+  const xj = registry.getRawDefinition('xiaojiang');
+  assert.equal(xj.title, '小江挂件');
+  assert.equal(xj.iconPath, '~/.gemini/config/plugins/dsh2agy-xiaojiang/assets/icon.png');
+  assert.equal(xj.command, 'node');
+  assert.deepEqual(xj.args, ['~/.gemini/config/plugins/dsh2agy-xiaojiang/dist/mcp-server.mjs']);
+  assert.deepEqual(xj.env, { XIAOJIANG_NO_OVERLAY: '1' });
+  assert.equal(xj.resourceUri, 'ui://xiaojiang/app.html');
+  assert.equal(xj.resourceUriFallback, null);
+  assert.equal(xj.initTool, 'xiaojiang_open_widget');
+  assert.deepEqual(xj.initArgs, {});
 });
 
 test('node 命令解析、数据目录与图标首次缓存和复用', (t) => {
@@ -75,7 +74,7 @@ test('node 命令解析、数据目录与图标首次缓存和复用', (t) => {
   assert.equal(registry.resolveNodeCommand('node', fakeEnv), 'Z:\\custom\\node.exe');
   assert.equal(registry.resolveNodeCommand('D:\\abs\\node.exe', fakeEnv), 'D:\\abs\\node.exe');
   const panels = registry.listPanels({ env: fakeEnv, dataDir });
-  assert.deepEqual(panels.map((p) => p.id), ['pilot', 'memory', 'whale']);
+  assert.deepEqual(panels.map((p) => p.id), ['pilot', 'memory', 'xiaojiang']);
   for (const panel of panels) {
     assert.equal(panel.enabled, true);
     assert.match(panel.icon, /^data:image\//);
@@ -88,13 +87,12 @@ test('node 命令解析、数据目录与图标首次缓存和复用', (t) => {
   assert.equal(panels[2].command, 'Z:\\custom\\node.exe');
   // 篡改缓存为合法标记样式后再次读取，应来自缓存而不是源文件。
   const marker = 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>').toString('base64');
-  fs.writeFileSync(path.join(registry.iconCacheDir(dataDir), 'whale.txt'), marker);
+  fs.writeFileSync(path.join(registry.iconCacheDir(dataDir), 'xiaojiang.txt'), marker);
   const again = registry.listPanels({ env: fakeEnv, dataDir });
   assert.equal(again[2].iconSource, 'cache');
   assert.equal(again[2].icon, marker);
-  assert.equal(registry.acceptedResourceUris(again[2]).includes('ui://dsh-whale-widget/app.html'), true);
-  assert.equal(registry.findPanelByResourceUri(again, 'ui://whale/app.html').id, 'whale');
-  assert.equal(registry.findPanelByResourceUri(again, 'ui://dsh-whale-widget/app.html').id, 'whale');
+  assert.equal(registry.acceptedResourceUris(again[2]).includes('ui://xiaojiang/app.html'), true);
+  assert.equal(registry.findPanelByResourceUri(again, 'ui://xiaojiang/app.html').id, 'xiaojiang');
   assert.equal(registry.findPanelByResourceUri(again, 'ui://memory/app.html'), null);
 });
 
@@ -102,20 +100,20 @@ test('启停配置默认全开、原子写入与损坏回退', (t) => {
   const dataDir = tempDir(t);
   const env = { AGY_NATIVE_PANELS_DATA_DIR: dataDir, AGY_NATIVE_PANELS_PLUGINS_DIR: tempDir(t, 'dsnp-reg-plugins-') };
   assert.equal(registry.pluginDataDir(env), dataDir);
-  assert.deepEqual(registry.defaultConfig(), { version: 1, enabled: { pilot: true, memory: true, whale: true }, panels: {}, titlebarReload: true, autoResumeOnWeeklyReset: true, autoResumePrompt: '继续' });
+  assert.deepEqual(registry.defaultConfig(), { version: 1, enabled: { pilot: true, memory: true, xiaojiang: true }, panels: {}, titlebarReload: true, autoResumeOnWeeklyReset: true, autoResumePrompt: '继续' });
   const file = registry.ensureConfigFile({ env, dataDir });
   assert.equal(file, path.join(dataDir, 'config.json'));
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).enabled.memory, true);
-  registry.writeConfig({ version: 1, enabled: { pilot: true, memory: false, whale: false } }, { env, dataDir });
-  assert.deepEqual(registry.readConfig({ env, dataDir }).enabled, { pilot: true, memory: false, whale: false });
+  registry.writeConfig({ version: 1, enabled: { pilot: true, memory: false, xiaojiang: false } }, { env, dataDir });
+  assert.deepEqual(registry.readConfig({ env, dataDir }).enabled, { pilot: true, memory: false, xiaojiang: false });
   const reg = registry.createRegistry({ env, dataDir });
   assert.deepEqual(reg.enabled().map((p) => p.id), ['pilot']);
   const rev = reg.revision;
-  reg.refresh({ enabled: { pilot: false, memory: true, whale: true } });
+  reg.refresh({ enabled: { pilot: false, memory: true, xiaojiang: true } });
   assert.equal(reg.revision, rev + 1);
-  assert.deepEqual(reg.enabled().map((p) => p.id), ['memory', 'whale']);
+  assert.deepEqual(reg.enabled().map((p) => p.id), ['memory', 'xiaojiang']);
   fs.writeFileSync(file, '{not valid json');
-  assert.deepEqual(registry.readConfig({ env, dataDir }).enabled, { pilot: true, memory: true, whale: true });
+  assert.deepEqual(registry.readConfig({ env, dataDir }).enabled, { pilot: true, memory: true, xiaojiang: true });
   // 没有残留临时文件。
   assert.deepEqual(fs.readdirSync(dataDir).filter((name) => name.includes('.tmp')), []);
 });
@@ -160,7 +158,7 @@ test('声明清单多目录发现、主目录展开、动态启停、排序与�
   fs.mkdirSync(agyConfigDir, { recursive: true });
   fs.writeFileSync(path.join(agyConfigDir, 'config.json'), JSON.stringify({ plugins: {
     'antigravity-disabled-dir': { enabled: false },
-    'dsh2agy-whale-widget': { enabled: false },
+    'dsh2agy-xiaojiang': { enabled: false },
   } }));
   registry.writeConfig({ version: 1, enabled: { pilot: false, zeta: false, disabled: false } }, { env: { USERPROFILE: home }, dataDir });
   const env = { USERPROFILE: home, HOME: home, AGY_NATIVE_PANELS_PLUGINS_DIR: '~/custom-plugins', AGY_NATIVE_PANELS_DATA_DIR: dataDir };
@@ -178,7 +176,7 @@ test('声明清单多目录发现、主目录展开、动态启停、排序与�
   assert.equal(alpha.args[0], path.join(pluginsDir, 'alpha-dir', 'server.mjs'));
   assert.deepEqual(alpha.initArgs, { mode: 'alpha' });
   assert.equal(panels.find((panel) => panel.id === 'pilot').enabled, false, '原生配置可关闭内建面板');
-  assert.equal(panels.some((panel) => panel.id === 'whale'), false, '上游插件配置可关闭内建面板及其后备');
+  assert.equal(panels.some((panel) => panel.id === 'xiaojiang'), false, '上游插件配置可关闭内建面板及其后备');
   assert.equal(panels.find((panel) => panel.id === 'disabled').enabled, false, '原生配置可关闭新发现面板');
   assert.equal(panels.find((panel) => panel.id === 'zeta').enabled, false);
   assert.equal(panels.some((panel) => panel.id === 'antid'), false, '上游配置可关闭第三方插件目录');
@@ -201,20 +199,20 @@ test('动态面板加入注册表、保留第三方开关，并在移除后重�
   const env = { USERPROFILE: home, HOME: home, AGY_NATIVE_PANELS_DATA_DIR: dataDir, AGY_NATIVE_PANELS_PLUGINS_DIR: pluginsDir, AGY_NATIVE_PANELS_NODE: process.execPath };
   registry.writeConfig({ version: 1, enabled: { memory: false, future: false } }, { env, dataDir });
   const reg = registry.createRegistry({ env, dataDir });
-  assert.deepEqual(reg.enabled().map((panel) => panel.id), ['pilot', 'whale']);
+  assert.deepEqual(reg.enabled().map((panel) => panel.id), ['pilot', 'xiaojiang']);
   const dir = writeManifestPlugin(pluginsDir, 'fourth-dir', manifestFor('fourth', { order: 40 }));
-  assert.deepEqual(reg.panels().map((panel) => panel.id), ['pilot', 'memory', 'whale', 'fourth']);
-  assert.deepEqual(reg.enabled().map((panel) => panel.id), ['pilot', 'whale', 'fourth']);
+  assert.deepEqual(reg.panels().map((panel) => panel.id), ['pilot', 'memory', 'xiaojiang', 'fourth']);
+  assert.deepEqual(reg.enabled().map((panel) => panel.id), ['pilot', 'xiaojiang', 'fourth']);
   assert.equal(reg.get('fourth').enabled, true);
   assert.equal(reg.config().enabled.future, false);
   assert.equal(reg.config().enabled.memory, false);
   registry.writeConfig({ version: 1, enabled: { memory: false, future: false, fourth: false } }, { env, dataDir });
   reg.refresh(registry.readConfig({ env, dataDir }));
   assert.equal(reg.enabled().some((panel) => panel.id === 'fourth'), false);
-  assert.deepEqual(reg.enabled().map((panel) => panel.id), ['pilot', 'whale']);
-  assert.deepEqual(reg.panels().map((panel) => panel.id), ['pilot', 'memory', 'whale', 'fourth']);
+  assert.deepEqual(reg.enabled().map((panel) => panel.id), ['pilot', 'xiaojiang']);
+  assert.deepEqual(reg.panels().map((panel) => panel.id), ['pilot', 'memory', 'xiaojiang', 'fourth']);
   fs.rmSync(dir, { recursive: true, force: true });
-  assert.deepEqual(reg.panels().map((panel) => panel.id), ['pilot', 'memory', 'whale']);
+  assert.deepEqual(reg.panels().map((panel) => panel.id), ['pilot', 'memory', 'xiaojiang']);
 });
 
 test('非 Node 宿主进程路径绝不作为 Node 可执行文件返回', () => {
@@ -238,7 +236,7 @@ test('1.0.0 扩展清单字段（capabilities / integration）与内置迁移 Sk
   for (const stage of ['阶段一：查重与先例评估', '阶段二：可行性与硬约束校验', '阶段三：最小适配层迁移', '阶段四：对接 `native-panels` 并激活验收']) {
     assert.ok(skillText.includes(stage), 'missing stage: ' + stage);
   }
-  assert.equal(registry.HOST_INTERFACES.version, '1.1.0');
+  assert.equal(registry.HOST_INTERFACES.version, '1.1.1');
   assert.ok(registry.SUPPORTED_INTEGRATION_MODES.includes('hybrid'));
   assert.ok(registry.RESERVED_LIFECYCLE_HOOKS.includes('onContextChange'));
 

@@ -68,7 +68,7 @@ test('真实拉起三个本地 MCP：预热、缓存、刷新、重连与清理'
     AGY_NATIVE_PANELS_FORCE_STDIO: '1',
     ANTIGRAVITY_CDP_PORT_FILE: portFile,
     AGY_BROWSER_ACTIVE_PORT_FILE: portFile,
-    AGY_WHALE_DATA_DIR: whaleData,
+    AGY_XIAOJIANG_DATA_DIR: whaleData,
     AGY_DSH_PILOT_HOME: pilotHome,
     PRIME_MEMORY_DATA_DIR: memoryData,
     DSH_MEMORY_DATA_DIR: memoryData,
@@ -91,35 +91,35 @@ test('真实拉起三个本地 MCP：预热、缓存、刷新、重连与清理'
   await t.test('预热：initialize → notifications/initialized → resources/read → initTool', async () => {
     const started = Date.now();
     const timings = {};
-    for (const id of ['pilot', 'memory', 'whale']) {
+    for (const id of ['pilot', 'memory', 'xiaojiang']) {
       const t0 = performance.now();
       const info = await pool.prewarm(id);
       timings[id] = { ms: Math.round((performance.now() - t0) * 10) / 10, phase: info.phase, enabled: info.enabled };
       assert.equal(info.phase, 'ready', id + ' 未就绪: ' + JSON.stringify(info));
       assert.equal(info.ready, true);
       assert.equal(info.failures, 0);
-      assert.ok(info.htmlBytes > 100000, id + ' HTML 过小: ' + info.htmlBytes);
+      assert.ok(info.htmlBytes > (id === 'xiaojiang' ? 10000 : 100000), id + ' HTML 过小: ' + info.htmlBytes);
       assert.ok(info.snapshotAt > 0);
     }
     const totalMs = Date.now() - started;
     t.diagnostic('真实 MCP 预热耗时(ms): ' + JSON.stringify({ ...timings, totalMs }));
     assert.ok(totalMs < 20000, '三面板总预热过长: ' + totalMs + 'ms');
-    assert.deepEqual(readyEvents.map((e) => e.panelId).sort(), ['memory', 'pilot', 'whale']);
+    assert.deepEqual(readyEvents.map((e) => e.panelId).sort(), ['memory', 'pilot', 'xiaojiang']);
     for (const event of readyEvents) { assert.equal(typeof event.ms, 'number'); assert.ok(event.ms >= 0); assert.equal(event.htmlBytes, pool.openPanelData(event.panelId).html.length); }
     // spawn 必须隐藏控制台窗口，且只有三只面板进程，没有额外拉起悬浮控制器。
     assert.equal(spawnRecords.length, 3);
     for (const record of spawnRecords) { assert.equal(record.options.windowsHide, true); assert.equal(record.options.shell, false); assert.deepEqual(record.options.stdio, ['pipe', 'pipe', 'pipe']); }
-    const whaleSpawn = spawnRecords.find((record) => record.args[0].includes('dsh2agy-whale-widget'));
-    assert.ok(whaleSpawn);
-    assert.equal(whaleSpawn.options.env.WHALE_NO_OVERLAY, '1');
-    assert.equal(whaleSpawn.options.env.AGY_WHALE_DATA_DIR, whaleData);
+    const xjSpawn = spawnRecords.find((record) => record.args[0].includes('dsh2agy-xiaojiang'));
+    assert.ok(xjSpawn);
+    assert.equal(xjSpawn.options.env.XIAOJIANG_NO_OVERLAY, '1');
+    assert.equal(xjSpawn.options.env.AGY_XIAOJIANG_DATA_DIR, whaleData);
     const memorySpawn = spawnRecords.find((record) => record.args[0].includes('dsh2agy-prime-memory'));
     assert.equal(memorySpawn.options.env.PRIME_MEMORY_WAIT_VECTOR_MS, '0');
     assert.equal(memorySpawn.options.env.PRIME_MEMORY_DATA_DIR, memoryData);
     const pilotSpawn = spawnRecords.find((record) => record.args[0].includes('agy-dsh-pilot'));
     assert.equal(pilotSpawn.command, process.execPath);
-    assert.equal(hits.length, 0, 'whale 无悬浮模式不应访问 CDP 端点: ' + hits.join(', '));
-    assert.equal(readyEvents.find((e) => e.panelId === 'whale').htmlBytes > 600000, true);
+    assert.equal(hits.length, 0, 'xiaojiang 无悬浮模式不应访问 CDP 端点: ' + hits.join(', '));
+    assert.equal(readyEvents.find((e) => e.panelId === 'xiaojiang').htmlBytes < 50000, true);
   });
 
   await t.test('缓存立即返回，快照来自 initTool 且最新调用不污染初始水合数据', async () => {
@@ -130,7 +130,7 @@ test('真实拉起三个本地 MCP：预热、缓存、刷新、重连与清理'
     assert.equal(data.stale, false);
     assert.ok(data.initSnapshot && data.snapshot);
     assert.ok(syncMs < 5, 'openPanelData 应为同步内存读取: ' + syncMs);
-    for (const id of ['memory', 'whale']) {
+    for (const id of ['memory', 'xiaojiang']) {
       const d = pool.openPanelData(id);
       assert.ok(d && d.initSnapshot && d.snapshot);
       assert.notEqual(d.initSnapshot.isError, true);
@@ -147,9 +147,9 @@ test('真实拉起三个本地 MCP：预热、缓存、刷新、重连与清理'
     assert.equal(afterPilot.html, beforePilot.html);
     assert.equal(afterPilot.initSnapshot.structuredContent !== undefined, true);
     assert.ok(afterPilot.stale === false);
-    const whaleResult = await pool.callTool('whale', 'whale_open_widget', {});
-    assert.ok(whaleResult && !whaleResult.isError);
-    assert.equal(hits.length, 0, '调用 whale_open_widget 后仍不应访问 CDP 端点');
+    const xjResult = await pool.callTool('xiaojiang', 'xiaojiang_open_widget', {});
+    assert.ok(xjResult && !xjResult.isError);
+    assert.equal(hits.length, 0, '调用 xiaojiang_open_widget 后仍不应访问 CDP 端点');
   });
 
   await t.test('callRaw 资源读取与未知工具错误语义', async () => {
