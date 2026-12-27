@@ -25,9 +25,10 @@ function writeJson(file, obj) {
   fs.writeFileSync(file, JSON.stringify(obj, null, 2), 'utf8');
 }
 
-test('isManagedPluginId 与 semver / GitHub 仓库解析严格限定 dsh2agy-*', () => {
+test('isManagedPluginId 与 semver / GitHub 仓库解析支持 *2agy-*（含 dsh2agy-* 与 gpt2agy-*）', () => {
   assert.equal(isManagedPluginId('dsh2agy-xiaojiang'), true);
   assert.equal(isManagedPluginId('dsh2agy-native-panels'), true);
+  assert.equal(isManagedPluginId('gpt2agy-tcbui'), true);
   assert.equal(isManagedPluginId('agy-powertools'), false);
   assert.equal(isManagedPluginId('gemini-api'), false);
   assert.equal(isManagedPluginId('../dsh2agy-evil'), false);
