@@ -14,6 +14,7 @@ import { createReloadController } from '../../lib/reload-controller.mjs';
 import { createAutoResumeService } from '../../lib/auto-resume-service.mjs';
 import { createEventBus } from '../../lib/event-bus.mjs';
 import { createPluginUpdater } from '../../lib/plugin-updater.mjs';
+import { createDshUpstreamSync } from '../../lib/dsh-upstream-sync.mjs';
 
 function defaultLog(message) {
   try { process.stderr.write('[' + PLUGIN_ID + ' ' + new Date().toISOString() + '] ' + message + '\n'); } catch { /* 忽略日志写入失败 */ }
@@ -90,11 +91,25 @@ export async function startNativePanelsHost(options = {}) {
     onSelfExit: typeof options.onSelfExit === 'function' ? options.onSelfExit : (() => { try { process.exit(0); } catch { /* ignore */ } }),
     ...(options.updaterOptions || {}),
   });
+  const dshUpstreamSync = options.dshUpstreamSync || createDshUpstreamSync({
+    env,
+    dataDir,
+    log,
+    onBeforeReplace: async () => {
+      try { await pool.close(); } catch { /* ignore */ }
+    },
+    onAfterReplace: async () => {
+      await reloadConfig();
+      try { await reloadController?.execute?.('plugins'); } catch { /* ignore */ }
+    },
+    ...(options.dshUpstreamOptions || {}),
+  });
   const httpHost = new LocalPanelHttpHost({
     pool,
     log,
     eventBus,
     pluginUpdater,
+    dshUpstreamSync,
     autoResumeService,
     onAutoResumeTrigger: (summary) => panelHost?.notifyAutoResumeCheck?.(summary),
     onRescan: async () => {
