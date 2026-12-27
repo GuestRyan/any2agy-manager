@@ -141,7 +141,7 @@ test('Tier 2 staging smoke failure leaves original plugin untouched; successful 
   try {
     const upDir = path.join(ws.upstreamRoot, 'dsh-connect-workbuddy');
     const plDir = path.join(ws.pluginsDir, 'dsh2agy-workbuddy-connect');
-    writeJson(path.join(plDir, 'plugin.json'), { name: 'dsh2agy-workbuddy-connect', version: '0.1.0' });
+    writeJson(path.join(plDir, 'plugin.json'), { name: 'dsh2agy-workbuddy-connect', version: '5.43.4' });
     writeText(path.join(plDir, 'vendor', 'dsh-connect-workbuddy', 'lib', 'index.js'), 'OLD_VENDOR');
     writeJson(path.join(upDir, 'package.json'), { name: 'dsh-connect-workbuddy', version: '5.43.5' });
     writeText(path.join(upDir, 'lib', 'index.js'), 'NEW_VENDOR');
@@ -182,4 +182,16 @@ test('Tier 2 staging smoke failure leaves original plugin untouched; successful 
   } finally {
     ws.cleanup();
   }
+});
+
+test('calibrated allowlist passes known baseline deps and blocks new unknown @deepseek-ai/* deps', () => {
+  const pm = DSH_UPSTREAM_MAP['dsh2agy-prime-memory'];
+  const wb = DSH_UPSTREAM_MAP['dsh2agy-workbuddy-connect'];
+  const gu = DSH_UPSTREAM_MAP['dsh2agy-genui'];
+
+  assert.deepEqual(findUnadaptedDeepseekDeps({ peerDependencies: { '@deepseek-ai/cordis': '*', '@deepseek-ai/dsh-llm': '*' } }, pm.allowedDeepseekDeps), []);
+  assert.deepEqual(findUnadaptedDeepseekDeps({ peerDependencies: { '@deepseek-ai/dsh-llm-pi-ai': '*' } }, wb.allowedDeepseekDeps), []);
+  assert.deepEqual(findUnadaptedDeepseekDeps({ dependencies: { '@deepseek-ai/schemastery': '^3.20.1' } }, gu.allowedDeepseekDeps), []);
+  assert.deepEqual(findUnadaptedDeepseekDeps({ peerDependencies: { '@deepseek-ai/cordis': '*', '@deepseek-ai/dsh-brand-new': '*' } }, gu.allowedDeepseekDeps), ['@deepseek-ai/dsh-brand-new']);
+  assert.equal(classifyDshRisk({ entry: wb, syncedVersion: '0.1.0', upstreamVersion: '5.43.4', unadaptedDeps: [], dirtyRepo: false, hasChange: true }).tier, 3);
 });

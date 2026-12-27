@@ -44,7 +44,9 @@ test('renderHostSettingsHtml 内嵌离线 Google Sans Flex 且符合 TCB_Style_S
   assert.ok(html.includes('dsnpAuroraDrift'));
   assert.ok(html.includes('dsnpCardEnter'));
   assert.ok(html.includes('--ease-spring'));
-  assert.ok(html.includes('prefers-reduced-motion:reduce'));
+  assert.ok(html.includes('data-motion="full"'));
+  assert.ok(html.includes('html[data-motion="off"]'));
+  assert.ok(!html.includes('prefers-reduced-motion'));
   assert.ok(html.includes('html[data-embed="settings"] .hs-topbar{padding-right:56px;}'));
 
   // 只检查 <style> 内容避免误匹配 JS 字符串
