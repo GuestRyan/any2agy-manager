@@ -129,7 +129,7 @@ test('真实 Chromium：本地 iframe、导航插入、鼠标切换、保活与�
 
     const initial = await getHealth();
     assert.equal(initial.ok, true, 'injected host is healthy');
-    assert.equal(initial.version, '1.1.1');
+    assert.equal(initial.version, '1.2.0');
     assert.equal(initial.protocolVersion, '2026-01-26');
     assert.equal(initial.forceReset, true);
     assert.equal(initial.mounted, true);
@@ -139,7 +139,7 @@ test('真实 Chromium：本地 iframe、导航插入、鼠标切换、保活与�
     assert.equal(initial.visible, false);
     assert.equal(initial.iframeCount, 0, '首次点击前不创建 iframe');
     assert.deepEqual(initial.navOrder, ['[new-conversation-button]', '[automations-button]', 'div', '[native-panels]', 'span', '[plugin-nav-items]']);
-    assert.deepEqual(initial.buttons.map((b) => [b.id, b.title, b.connected]), [['pilot', 'Agy-DSH通信', true], ['memory', '记忆库', true], ['xiaojiang', '小江挂件', true], ['__host_settings__', '面板设置', true]]);
+    assert.deepEqual(initial.buttons.map((b) => [b.id, b.title, b.connected]), [['pilot', 'Agy-DSH通信', true], ['memory', '记忆库', true], ['xiaojiang', '小江挂件', true], ['__host_settings__', '原生管理器', true]]);
     assert.equal(initial.sidebarSettingsAttached, true);
     for (const button of initial.buttons) {
       assert.equal(button.height, '32px'); assert.equal(button.fontSize, '14px'); assert.equal(button.gap, '8px');
@@ -155,7 +155,7 @@ test('真实 Chromium：本地 iframe、导航插入、鼠标切换、保活与�
     })()`);
     assert.equal(dom.parent, true); assert.equal(dom.beforeManagement, true); assert.equal(dom.beforePlugins, true);
     assert.equal(dom.pluginItems, 3); assert.equal(dom.pluginHtmlUnchanged, true, '不改动 React 管理的插件导航子树');
-    assert.deepEqual(dom.labels, ['Agy-DSH通信', '记忆库', '小江挂件', '面板设置']); assert.equal(dom.buttonTag, 'BUTTON'); assert.equal(dom.buttonType, 'button');
+    assert.deepEqual(dom.labels, ['Agy-DSH通信', '记忆库', '小江挂件', '原生管理器']); assert.equal(dom.buttonTag, 'BUTTON'); assert.equal(dom.buttonType, 'button');
     assert.ok(dom.icons.every((icon) => icon.complete && icon.width > 0 && icon.src.startsWith('data:image/')), '全部侧栏图标均在真实浏览器解码成功');
     assert.deepEqual(initial.layout.rawRect, dom.mainRect);
     assert.equal(initial.layout.left, dom.mainRect.left);
@@ -256,7 +256,7 @@ test('真实 Chromium：本地 iframe、导航插入、鼠标切换、保活与�
     const hiddenAfterReinject = await pause(async () => { const h = await getHealth(); return h.active === null && h.visible === false && h.lastHideReason === 'outside-pointer' ? h : null; }, 'outside pointer hide after forceReset', 3000);
     assert.equal(hiddenAfterReinject.iframeCount, 1);
 
-    // 真实鼠标打开左侧栏「面板设置」，验证 /host/settings 加载并切换 titlebarReload 不关闭当前设置页。
+    // 真实鼠标打开左侧栏「原生管理器」，验证 /host/settings 加载并切换 titlebarReload 不关闭当前界面。
     const settingsBtnRect = (await getHealth()).buttons.find((b) => b.id === '__host_settings__').rect;
     const settingsCenter = center(settingsBtnRect);
     await clickAt(settingsCenter.x, settingsCenter.y);
@@ -285,7 +285,7 @@ test('真实 Chromium：本地 iframe、导航插入、鼠标切换、保活与�
     }, 'titlebarReload false propagated without closing settings', 4000);
     assert.equal(afterToggle.reloadButtonAttached, false);
 
-    // 验证原生设置窗口出现后自动注入独立目录「原生面板 -> 面板设置」并支持与原生项切换。
+    // 验证原生设置窗口出现后自动注入独立目录「原生管理器」并支持与原生项切换。
     await renderer().evaluate(`(function(){
       var modal = document.createElement('div');
       modal.id = 'mock-settings-modal';

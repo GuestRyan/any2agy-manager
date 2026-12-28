@@ -1,10 +1,10 @@
 # DSH2AGY 面板视觉与接入规范（`tcb-style-s1/1`）
 
-本规范由 `dsh2agy-native-panels` 统一定义与运行期注入，用于约束所有接入原生面板宿主的 `dsh2agy-*` 插件以及第三方开发者面板。保持同一套规范文档、离线字体、运行时样式表与参考模板同源，可确保插件之间风格一致、字体离线可用、滚动流畅且互不干扰。
+本规范由 `any2agy-manager`（原生管理器）统一定义与运行期注入，用于约束所有接入原生管理器的 `*2agy-*` 插件以及第三方开发者面板。保持同一套规范文档、离线字体、运行时样式表与参考模板同源，可确保插件之间风格一致、字体离线可用、滚动流畅且互不干扰。
 
 ## 1. 适用范围与侧栏隔离
 
-- **仅由宿主托管入口**：未安装 `dsh2agy-native-panels` 时，插件不得在 Antigravity 左侧栏或右侧辅助栏暴露独立设置入口。
+- **仅由宿主托管入口**：未安装 `any2agy-manager` 时，插件不得在 Antigravity 左侧栏或右侧辅助栏暴露独立设置入口。
 - **禁止独立声明**：
   - 禁止在工具 `_meta` 中声明 `com.google.antigravity/ui.entrypoints`（无论 `global` 或 `aux_pane`）。
   - 禁止在常驻 `sidecar.json` 中设置 `"has_web_ui": true` 或保留 `ui_config`；常驻后台服务仅负责后台守护职责（如悬浮挂件、本机回环网关）。
@@ -14,7 +14,7 @@
 
 宿主在响应 `GET /panel/:id` 时，会自动在面板 HTML 的 `</head>` 之前插入以下节点（若缺少 `</head>` 则包入 `<head>` 或置于开头），不会改动原页面 `body` 与业务脚本：
 
-1. `<meta name="dsh-native-panel-host" content="dsh2agy-native-panels/<version>">`
+1. `<meta name="dsh-native-panel-host" content="any2agy-manager/<version>">`
 2. `<meta name="dsh-native-panel-style-spec" data-style-spec="tcb-style-s1" content="tcb-style-s1/1">`
 3. `<style id="dsh-native-theme">`：包含离线 `@font-face`、深色/浅色 `TCB_Style_S1` 变量、6 组 Mood 覆写规则、滚动条与 `.dsnp-*` 语义类基础样式。
 4. `<script id="dsh-native-host-bootstrap">`：执行以下初始化动作：
@@ -179,7 +179,7 @@ const result = await host.callBridge('tools/call', {
   - 禁止添加全屏光标大光晕或随鼠标移动的模糊光斑。
   - 常规交互曲线统一使用 `--ease-out`（`cubic-bezier(0.23, 1, 0.32, 1)`）。
   - 严禁使用 `transition: all`、`scale(0)` 入场或 `ease-in` 曲线。
-  - 必须响应 `@media (prefers-reduced-motion: reduce)`，在减弱动效模式下关闭动画、过渡与位移。
+  - 必须响应应用级动效模式 `html[data-motion="full|subtle|off"]`：`off` 时关闭动画、过渡与位移，`subtle` 可减弱装饰性动效；不要依赖浏览器媒体查询。
 
 ## 9. 第三方开发者快速起步与自检清单
 
@@ -191,5 +191,6 @@ const result = await host.callBridge('tools/call', {
    - 未出现 `transition: all`、`scale(0)`、`ease-in`。
    - 同屏活体 `backdrop-filter` 层数不超过 2 层，`.dsnp-card` 等滚动卡片未叠加模糊。
    - 所有数值指标与时间列已设置 `font-variant-numeric: tabular-nums`。
-   - 在 `dark` 与 `light` 两种主题下对比度清晰，并在 `prefers-reduced-motion: reduce` 下表现正常。
-   - 对接 `dsh2agy-native-panels` 后，运行 `npm test` 验证规范测试通过。
+   - 在 `dark` 与 `light` 两种主题下对比度清晰，并在 `data-motion="off"` 下表现正常。
+   - 对接 `any2agy-manager` 后，运行 `npm test` 验证规范测试通过。
+   - 核心交互时长使用 `calc(Nms * var(--motion-scale, 1))`，支持宿主统一动效速度。

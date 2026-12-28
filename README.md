@@ -1,101 +1,37 @@
-# dsh2agy-native-panels
+# any2agy-manager（原生管理器）
 
-> 版本 `1.1.1` | Node.js `>=20` | 零第三方依赖
+> 版本 `1.2.0` | Node.js `>=20` | 零第三方依赖
 
-Antigravity 原生面板宿主：把本机 MCP App（如 Agy-DSH通信、记忆库、小江挂件）从远程沙箱迁移到本机回环 HTTP iframe，通过本地 sidecar 预热 MCP 服务，并经 CDP 在主窗口注入原生侧栏入口。
+Antigravity 原生管理器：把本机 MCP App（如 Agy-DSH通信、记忆库、小江挂件）从远程沙箱搬到本机回环页面，预热后台服务，并在主窗口提供统一的侧栏入口、设置页与插件管理。
 
-## 主要功能
+## 核心功能
 
-- **声明式面板发现**：扫描 `~/.gemini/config/plugins/*/native-panel.json` 动态加载面板，未提供清单时保留三款内建兼容定义（`pilot`、`memory`、`xiaojiang`）。
-- **统一视觉规范（`TCB_Style_S1`）与离线字体**：内置 `assets/fonts/` Google Sans Flex 可变字体并通过 `lib/panel-style-spec.mjs` 注入 Base64 `@font-face`、深空/瓷白双主题、三层液态玻璃与 6 色 Mood 色盘（详见 [docs/PANEL_STYLE_SPEC.md](docs/PANEL_STYLE_SPEC.md)）。
-- **右上角热重载按钮（可开关，`titlebarReload`）**：默认在 Antigravity 标题栏 Powertools 图标左侧注入 28×28 热重载按钮。左键不断对话热重载全部 `dsh2agy-*` 后台服务与面板；右键菜单仅提供「重载插件服务 / 刷新当前界面 / 重启 Antigravity（二次点击确认）」，不包含隐藏按钮选项。按钮显隐与其他宿主开关统一在「面板设置」中管理（也可通过 `GET/PUT /api/config` 读写 `titlebarReload`）。
-- **内建宿主设置双入口（`GET /host/settings`）**：内置遵循 `TCB_Style_S1` 与离线 Google Sans Flex 的宿主设置页（自动跟随 Antigravity 明暗主题），同时在左侧栏原生面板组底部与 Antigravity 原生设置窗口目录（「原生面板 → 面板设置」）中注入独立入口，集中提供 `titlebarReload` 开关、三种重载动作、「神奇功能」（周额度重置自动续跑开关、续跑指令与立即检测）、已托管面板启停开关与插件目录重扫。切换开关时原地热更新，不关闭当前打开的设置页。
-- **侧栏隔离约束**：各 `dsh2agy-*` 插件在未安装 `dsh2agy-native-panels` 时不暴露独立侧边栏设置入口，统一由本宿主接管。
-- **双模传输**：优先连接上游插件的共享 HTTP 桥（`native-bridge.json`），中断或未就绪时自动回退私有 stdio 子进程，恢复后自动切回。
-- **内置迁移 Skill**：`skills/dsh2agy-migrate/SKILL.md` 提供标准化四阶段迁移流程（查重 → 校验可行性 → 最小适配层迁移 → 对接面板并激活验收），附带 DSH 插件迁移参考表。
-- **可扩展接口**：支持 `capabilities` 与 `integration` 清单扩展字段，提供热重扫与接口查询 HTTP 端点。
+- 自动发现本机插件目录里的面板清单，未提供清单时保留三款内建兼容面板（`pilot`、`memory`、`xiaojiang`）。
+- 统一界面：离线字体、深浅主题、6 色配色、单焦点主卡、细线分隔与清晰的主次按钮层级，支持 `data-motion="full|subtle|off"` 与 `--motion-scale` 动效速度。
+- 标题栏热重载按钮：左键热重载插件服务与面板，右键菜单只保留重载服务、刷新界面与重启 Antigravity 三项。
+- 内建「原生管理器」界面：侧栏与 Antigravity 设置窗口均可进入，集中管理热重载开关、重载动作、周额度重置自动续跑、面板启停与目录重扫。
+- 侧栏隔离：各托管插件不单独暴露侧边栏设置入口，由原生管理器统一接管。
+- 双模传输：优先连接上游共享 HTTP 桥，中断或未就绪时自动回退私有子进程，恢复后自动切回。
+- 内置迁移 Skill：`skills/dsh2agy-migrate/SKILL.md` 提供「查重 → 可行性 → 最小适配 → 对接验收」四步流程。
+- 兼容旧名：自动发现、自身更新与事件读取同时兼容 `dsh2agy-native-panels` 旧名与旧数据路径。
 
-## 目录结构
+## 安装方式
 
-```text
-plugin.json                       插件清单
-package.json                      包定义（npm test）
-sidecars/native-panels/           常驻后台服务入口与配置
-lib/                              注册表、进程池、回环 HTTP、CDP 注入与协议桥
-docs/PANEL_STYLE_SPEC.md          TCB_Style_S1 面板视觉、变量与侧栏隔离规范
-examples/panel-starter/           零依赖参考面板模板（native-panel.json + app.html）
-skills/dsh2agy-migrate/SKILL.md   DSH → AGY 四阶段迁移 Skill
-assets/                           插件与后备面板图标
-tests/                            单元、集成与 Chromium E2E 测试
+1. 确认已安装 Node.js `>=20`，无需安装任何第三方依赖。
+2. 在插件源码目录运行 `npm test` 确认测试通过。
+3. 将插件目录同步到 Antigravity 插件目录，排除 `.git`、`.mcp-trash`、`node_modules`（测试目录按需排除）：
+
+```powershell
+robocopy "<插件源码目录>" "$env:USERPROFILE\.gemini\config\plugins\any2agy-manager" /E /XD .git .mcp-trash node_modules tests
 ```
 
-## 常用 HTTP 接口（仅监听 `127.0.0.1`，需 `?token=`）
+   `robocopy` 退出码 `0`–`7` 均表示同步成功。
+4. 重新加载 Antigravity 或使用标题栏热重载按钮重载插件服务，随后在侧栏或 Antigravity 设置窗口打开「原生管理器」。
+5. 从旧版升级时，新目录名固定为 `any2agy-manager`；旧目录可保留用于回退，事件桥会同时双写新旧两处数据路径。
 
-| 方法 | 路径 | 说明 |
-| --- | --- | --- |
-| `GET` | `/healthz` | 宿主与进程池健康状态 |
-| `GET` | `/api/panels` | 列出已发现面板及公开状态 |
-| `GET` | `/api/panels/:id/status` | 查询单个面板状态 |
-| `POST` | `/api/panels/:id/refresh` | 刷新面板快照 / HTML |
-| `POST` | `/api/bridge` | 转发 MCP App JSON-RPC 调用 |
-| `GET` | `/panel/:id` | 返回注入宿主桥脚本的回环 HTML iframe |
-| `GET` | `/api/interfaces` | 查询宿主版本、接口、模式与预留钩子 |
-| `POST` | `/api/registry/rescan` | 立即重扫插件目录并热更新 |
-| `POST` | `/api/reload` | 触发热重载（`mode`: `plugins` / `page` / `app`） |
-| `GET` / `PUT` | `/api/config` | 读取或更新宿主配置（含 `titlebarReload` 与 `autoResumeOnWeeklyReset` 开关） |
-| `GET` | `/api/auto-resume` | 读取周额度重置自动续跑状态摘要 |
-| `POST` | `/api/auto-resume/report` | 上报触发额度限制的会话任务 |
-| `POST` | `/api/auto-resume/ack` | 确认自动续跑执行结果 |
-| `POST` | `/api/auto-resume/trigger` | 立即执行一次周额度与转录扫描检测 |
-| `POST` | `/api/auto-resume/quota-push` | 接收渲染层推送的额度快照并触发检测 |
-| `POST` / `GET` | `/api/events/:hook` | 生命周期事件总线（`onPilotDispatch` 等），支持专用 Bearer 令牌与 `?token=` 鉴权 |
-| `GET` | `/api/events` | 读取全部生命周期事件最新状态 |
-| `GET` | `/host/settings` | 宿主内建原生面板设置界面（`TCB_Style_S1`） |
+## 开发者对接
 
-支持钩子：`onContextChange`、`onQuotaReset`、`onSessionStart`、`onThemeChange`、`onCostTick`、`onBranchChange`、`onPilotDispatch`。
-
-## 面板清单示例（`native-panel.json`）
-
-```json
-{
-  "schemaVersion": 1,
-  "id": "demo",
-  "title": "示例面板",
-  "order": 40,
-  "icon": "assets/logo.svg",
-  "capabilities": ["mcp-app", "shared-bridge"],
-  "integration": {
-    "dshPlugin": "dsh-demo",
-    "mode": "hybrid",
-    "minNode": ">=20",
-    "dataDir": "~/.gemini/antigravity/plugin_data/dsh2agy-demo",
-    "reservedHooks": ["onSessionStart", "onThemeChange"]
-  },
-  "mcp": {
-    "command": "node",
-    "args": ["dist/mcp-server.mjs"],
-    "env": {}
-  },
-  "panel": {
-    "resourceUri": "ui://demo/app.html",
-    "resourceUriFallback": null,
-    "initTool": "demo_open_ui",
-    "initArgs": {},
-    "mood": "blue",
-    "styleSpec": "tcb-style-s1",
-    "bridgeFile": "~/.gemini/antigravity/plugin_data/dsh2agy-demo/native-bridge.json"
-  }
-}
-```
-
-## 第三方开发者样式对接
-
-无需独立安装样式包。直接复制 `examples/panel-starter/` 下的 `native-panel.json` 与 `app.html` 到你的插件目录，并对照 [docs/PANEL_STYLE_SPEC.md](docs/PANEL_STYLE_SPEC.md) 配置 `mood`、使用 `.dsnp-*` 语义类与 CSS 变量即可获得统一的离线字体、深浅主题与三层玻璃材质。
-
-## 测试与部署
-
-```bash
-npm test
-```
-
-将插件目录（排除 `.git`、`node_modules`、`tests`）同步到 `~/.gemini/config/plugins/dsh2agy-native-panels` 即可加载。
+- 目录结构、HTTP 接口、生命周期钩子、面板清单示例、第三方样式对接与测试部署详见 [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md)。
+- 面板视觉与动效规范详见 [docs/PANEL_STYLE_SPEC.md](docs/PANEL_STYLE_SPEC.md)。
+- 架构组成与 v1.2.0 改名兼容说明详见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+- 最小可运行示例见 `examples/panel-starter/`；迁移流程见 `skills/dsh2agy-migrate/SKILL.md`。

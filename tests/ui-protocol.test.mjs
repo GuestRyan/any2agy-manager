@@ -66,7 +66,7 @@ test('宿主上下文与主题变量一致并由父页面消息更新', () => {
     document: fakeDocument,
   };
   vm.runInNewContext(buildBootstrapScript(context), sandbox);
-  assert.equal(sandbox.window.__DSH_NATIVE_PANELS_HOST__.name, 'dsh2agy-native-panels');
+  assert.equal(sandbox.window.__DSH_NATIVE_PANELS_HOST__.name, 'any2agy-manager');
   assert.equal(Object.isFrozen(sandbox.window.__DSH_NATIVE_PANELS_HOST__), true);
   assert.equal(typeof listeners.get('message'), 'function');
   assert.equal(sandbox.window.__DSH_NATIVE_PANELS_HOST__.context.theme, 'dark');
@@ -212,7 +212,7 @@ test('通知不产生响应帧，未知通知与非法消息被忽略', async ()
 
 test('渲染器注入脚本与健康探针语法有效，绑定 iframe 与回环基址', () => {
   const options = {
-    version: '1.1.1', protocolVersion: APP_PROTOCOL_VERSION, topInset: 44, httpOrigin: 'http://127.0.0.1:43123', pageToken: TOKEN,
+    version: '1.2.0', protocolVersion: APP_PROTOCOL_VERSION, topInset: 44, httpOrigin: 'http://127.0.0.1:43123', pageToken: TOKEN,
     panels: [{ id: 'pilot', title: 'Agy-DSH通信', icon: 'data:image/svg+xml;base64,PHN2Zy8+' }, { id: 'memory', title: '记忆库', icon: 'data:image/svg+xml;base64,PHN2Zy8+' }, { id: 'whale', title: '小江挂件', icon: 'data:image/png;base64,iVBORw0KGgo=' }],
   };
   const script = buildRendererBootstrapScript(options);

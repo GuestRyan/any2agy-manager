@@ -13,8 +13,14 @@ import { HOST_INTERFACES, PLUGIN_VERSION } from '../lib/panel-registry.mjs';
 test('renderHostSettingsHtml 内嵌离线 Google Sans Flex 且符合 TCB_Style_S1 零禁令', () => {
   const html = renderHostSettingsHtml({ version: PLUGIN_VERSION });
   assert.equal(HOST_SETTINGS_PANEL_ID, '__host_settings__');
-  assert.equal(HOST_SETTINGS_TITLE, '面板设置');
-  assert.equal(HOST_SETTINGS_SECTION_TITLE, '原生面板');
+  assert.equal(HOST_SETTINGS_TITLE, '原生管理器');
+  assert.equal(HOST_SETTINGS_SECTION_TITLE, '原生管理器');
+  assert.equal(PLUGIN_VERSION, '1.2.0');
+  const markupOnly = html.replace(/<style>[\s\S]*?<\/style>/gi, '').replace(/<script>[\s\S]*?<\/script>/gi, '');
+  assert.equal((markupOnly.match(/data-focal="true"/g) || []).length, 1, '每屏仅 1 张焦点主卡');
+  assert.ok(markupOnly.includes('<section class="dsnp-card hs-card" data-focal="true" aria-label="宿主状态">'));
+  assert.ok(html.includes('--motion-scale:1'));
+  assert.ok(html.includes('calc('), '核心动效时长须支持 --motion-scale');
   assert.ok(HOST_SETTINGS_ICON_DATA_URI.startsWith('data:image/svg+xml;base64,'));
   assert.ok(html.includes('@font-face{font-family:"Google Sans Flex"'));
   assert.ok(html.includes('data:font/woff2;base64,'));
@@ -123,7 +129,8 @@ test('GET /host/settings 鉴权、方法校验、无明文 token 且 /api/panels
   assert.equal(okRes.status, 200);
   assert.match(okRes.headers.get('content-type') || '', /text\/html/i);
   const body = await okRes.text();
-  assert.ok(body.includes('原生面板设置'));
+  assert.ok(body.includes('原生管理器'));
+  assert.ok(!body.includes('原生面板设置'));
   assert.ok(!body.includes(host.token), 'HTML 模板不得嵌入会话 token');
 
   const panelsRes = await (await fetch(host.origin + '/api/panels' + auth)).json();

@@ -1,11 +1,11 @@
 ---
 name: dsh2agy-migrate
-description: 将 DeepSeek Harness (DSH) 插件规范化迁移至 Antigravity (AGY) 并接入 dsh2agy-native-panels 的四阶段标准工作流：查重与先例评估 → 可行性与硬约束校验 → 最小适配层迁移 → 对接原生面板并激活验收。
+description: 将 DeepSeek Harness (DSH) 插件规范化迁移至 Antigravity (AGY) 并接入 any2agy-manager（原生管理器）的四阶段标准工作流：查重与先例评估 → 可行性与硬约束校验 → 最小适配层迁移 → 对接原生面板并激活验收。
 ---
 
 # DSH → Antigravity 插件迁移规范（dsh2agy-migrate）
 
-本技能定义从 DSH（`~/.dsh/profiles/desktop`）向 Antigravity（`~/.gemini/config/plugins/`）迁移插件的完整标准流程，并与 `dsh2agy-native-panels`（v1.1.1）的清单发现、共享桥与热重载接口直接对接。
+本技能定义从 DSH（`~/.dsh/profiles/desktop`）向 Antigravity（`~/.gemini/config/plugins/`）迁移插件的完整标准流程，并与 `any2agy-manager`（v1.2.0，兼容旧名 `dsh2agy-native-panels`）的清单发现、共享桥与热重载接口直接对接。
 
 ## 四阶段标准流程
 
@@ -24,7 +24,7 @@ description: 将 DeepSeek Harness (DSH) 插件规范化迁移至 Antigravity (AG
    - DSH 或 Electron 专有运行时导入（典型案例：`dsh-prime-memory@0.36.2+` 经传递依赖导入 `@deepseek-ai/dsh-llm`）。
    - 原生模块（`.node`）、系统权限、子进程常驻需求或外部二进制依赖。
 2. **MCP App 资源协议约定**：确认是否能暴露符合 `ui://<id>/app.html` 的单页 HTML 资源及无副作用（或重复执行返回相同结果）的初始化工具（`initTool`）。
-   - 未安装 `dsh2agy-native-panels` 时，插件**不得**在工具 `_meta` 声明 `com.google.antigravity/ui.entrypoints`，也不得在常驻 `sidecar.json` 启用 `has_web_ui: true` 或 `ui_config`。
+   - 未安装 `any2agy-manager` 时，插件**不得**在工具 `_meta` 声明 `com.google.antigravity/ui.entrypoints`，也不得在常驻 `sidecar.json` 启用 `has_web_ui: true` 或 `ui_config`。
    - 面板视觉与动效须符合 `docs/PANEL_STYLE_SPEC.md`（`TCB_Style_S1` 液态玻璃规范、离线 Google Sans Flex 字体、`panel.mood` 声明与零 `transition: all` / `scale(0)` / `ease-in`）。
 3. **数据与安全边界**：明确持久化目录（优先隔离至 `~/.gemini/antigravity/plugin_data/<plugin-id>/`），确认不写入 DSH 生产配置、不回显凭据令牌、不绑定非回环地址。
 4. **集成模式选型**：在 `SUPPORTED_INTEGRATION_MODES` 中选定一种：
@@ -44,7 +44,7 @@ description: 将 DeepSeek Harness (DSH) 插件规范化迁移至 Antigravity (AG
    - 保持零多余第三方运行时依赖。
 
 ### 阶段四：对接 `native-panels` 并激活验收
-完成插件到原生面板宿主的正式注册、热加载与实测验收：
+完成插件到原生管理器的正式注册、热加载与实测验收：
 1. **编写 `native-panel.json`（schemaVersion: 1）**：
    ```json
    {
@@ -79,7 +79,7 @@ description: 将 DeepSeek Harness (DSH) 插件规范化迁移至 Antigravity (AG
    ```
 2. **启用与热重载**：
    - 确认 `~/.gemini/config/config.json` 中对应插件未禁用。
-   - 确认宿主数据目录 `~/.gemini/antigravity/plugin_data/dsh2agy-native-panels/config.json` 中 `enabled[id]` 未设为 `false`。
+   - 确认宿主数据目录 `~/.gemini/antigravity/plugin_data/any2agy-manager/config.json`（旧版回退 `dsh2agy-native-panels/config.json`） 中 `enabled[id]` 未设为 `false`。
    - 调用宿主接口 `POST /api/registry/rescan?token=<token>` 立即重扫（或等待 10 秒自动扫描 / 重启后台服务）。
 3. **验收清单**：
    - `GET /healthz?token=<token>` 返回 `ok: true` 且版本匹配。

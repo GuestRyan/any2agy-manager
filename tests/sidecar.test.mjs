@@ -71,8 +71,8 @@ test('sidecar starts real MCP panels, serves authenticated loopback HTML, hot-re
   assert.equal(healthRes.status, 200);
   const health = await publicJson(healthRes);
   assert.equal(health.ok, true);
-  assert.equal(health.service, 'dsh2agy-native-panels');
-  assert.equal(health.version, '1.1.1');
+  assert.equal(health.service, 'any2agy-manager');
+  assert.equal(health.version, '1.2.0');
   const healthText = JSON.stringify(health);
   assert.equal(healthText.includes(token), false, 'health forbids token echo');
   for (const id of ['pilot', 'memory', 'xiaojiang']) {

@@ -267,7 +267,7 @@ function makeDomHarness({ showReloadButton = true, hasPowertools = true, panels 
     : panels;
 
   const script = buildRendererBootstrapScript({
-    version: '1.1.1',
+    version: '1.2.0',
     httpOrigin: 'http://127.0.0.1:43210',
     pageToken: 'a'.repeat(32),
     showReloadButton,
@@ -289,7 +289,8 @@ test('CSS 满足 TCB_Style_S1 零禁令且包含 -webkit-app-region:no-drag 与�
   assert.ok(css.includes('.dsnp-settings-pane'));
   assert.ok(css.includes('z-index:15'));
   assert.ok(!css.includes('.dsnp-reload-sep'), '移除隐藏项后不应保留多余分隔线样式');
-  assert.ok(css.includes('prefers-reduced-motion:reduce'));
+  assert.ok(css.includes('html[data-motion="off"]'));
+  assert.ok(!css.includes('prefers-reduced-motion'));
   assert.doesNotMatch(css, /transition\s*:\s*all\b/i);
   assert.doesNotMatch(css, /scale\(\s*0\s*\)/i);
   assert.doesNotMatch(css, /ease-in\b/i);
@@ -411,7 +412,7 @@ test('点击小江挂件、挂件菜单、忽略标记节点或重载菜单时�
   assert.equal(h.api.health().lastHideReason, 'outside-pointer');
 });
 
-test('showReloadButton=false 且 panels=[] 时仍注入左侧栏「面板设置」并可打开 /host/settings', () => {
+test('showReloadButton=false 且 panels=[] 时仍注入左侧栏「原生管理器」并可打开 /host/settings', () => {
   const h = makeDomHarness({ showReloadButton: false, hasPowertools: true, panels: [] });
   const health = h.api.health();
   assert.equal(health.reloadButtonEnabled, false);
@@ -436,7 +437,7 @@ test('showReloadButton=false 且 panels=[] 时仍注入左侧栏「面板设置�
   assert.ok(frame.src.startsWith('http://127.0.0.1:43210/host/settings?token='));
 });
 
-test('原生设置窗口注入独立目录「原生面板 -> 面板设置」，支持与原生项无缝切换并无损 updatePanels', () => {
+test('原生设置窗口注入独立目录「原生管理器」，支持与原生项无缝切换并无损 updatePanels', () => {
   const h = makeDomHarness({ showReloadButton: true, hasPowertools: true });
 
   // 模拟 Antigravity 原生设置弹窗 DOM

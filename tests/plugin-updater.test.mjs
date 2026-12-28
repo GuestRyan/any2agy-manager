@@ -43,23 +43,40 @@ test('isManagedPluginId 与 semver / GitHub 仓库解析支持 *2agy-*（含 dsh
   assert.equal(parseGithubRepo('https://evil.example.com/foo/bar'), null);
 });
 
-test('discoverManagedPlugins 仅扫描 dsh2agy-* 且忽略其他 agy 插件', () => {
+test('discoverManagedPlugins 仅扫描 *2agy-* 且忽略其他 agy 插件', () => {
   const root = makeTmpDir();
   const pluginsDir = path.join(root, 'plugins');
   const dataDir = path.join(root, 'data');
-  writeJson(path.join(pluginsDir, 'dsh2agy-native-panels', 'plugin.json'), { name: 'Native Panels', version: '1.1.1' });
+  writeJson(path.join(pluginsDir, 'any2agy-manager', 'plugin.json'), { name: 'any2agy-manager', displayName: '原生管理器', version: '1.2.0' });
+  writeJson(path.join(pluginsDir, 'dsh2agy-legacy-demo', 'plugin.json'), { name: 'Legacy Demo', version: '1.0.0', repository: 'https://github.com/GuestRyan/dsh2agy-legacy-demo' });
   writeJson(path.join(pluginsDir, 'dsh2agy-xiaojiang', 'plugin.json'), { name: 'Xiaojiang', version: '1.1.0' });
   writeJson(path.join(pluginsDir, 'dsh2agy-ops', 'plugin.json'), { name: 'Ops', version: '0.5.11' });
   writeJson(path.join(pluginsDir, 'agy-powertools', 'plugin.json'), { name: 'Powertools', version: '2.20.25' });
   writeJson(path.join(pluginsDir, 'gemini-api', 'plugin.json'), { name: 'Gemini API', version: '2.16.0' });
 
   const list = discoverManagedPlugins({ pluginsDir, dataDir, env: {} });
-  assert.deepEqual(list.map((p) => p.id), ['dsh2agy-native-panels', 'dsh2agy-xiaojiang', 'dsh2agy-ops']);
+  assert.deepEqual(list.map((p) => p.id), ['any2agy-manager', 'dsh2agy-legacy-demo', 'dsh2agy-xiaojiang', 'dsh2agy-ops']);
+  assert.equal(list[0].isSelf, true);
+  assert.equal(list[0].title, '原生管理器');
+  assert.equal(list[0].source?.repo, 'GuestRyan/dsh2agy-native-panels');
+  assert.equal(list[1].isSelf, false);
+  assert.equal(list[1].source?.repo, 'GuestRyan/dsh2agy-legacy-demo');
+  assert.equal(list[2].source?.repo, 'GuestRyan/dsh2agy-xiaojiang');
+  assert.equal(list[3].source, null);
+
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('discoverManagedPlugins 兼容旧名 dsh2agy-native-panels 并映射到同一更新源', () => {
+  const root = makeTmpDir();
+  const pluginsDir = path.join(root, 'plugins');
+  const dataDir = path.join(root, 'data');
+  writeJson(path.join(pluginsDir, 'dsh2agy-native-panels', 'plugin.json'), { name: 'Native Panels', version: '1.1.1' });
+  const list = discoverManagedPlugins({ pluginsDir, dataDir, env: {} });
+  assert.equal(list.length, 1);
+  assert.equal(list[0].id, 'dsh2agy-native-panels');
   assert.equal(list[0].isSelf, true);
   assert.equal(list[0].source?.repo, 'GuestRyan/dsh2agy-native-panels');
-  assert.equal(list[1].source?.repo, 'GuestRyan/dsh2agy-xiaojiang');
-  assert.equal(list[2].source, null);
-
   fs.rmSync(root, { recursive: true, force: true });
 });
 
@@ -171,8 +188,8 @@ test('宿主自更新生成 update-helper.cjs 并返回 selfUpdate 标记', asyn
   const root = makeTmpDir();
   const pluginsDir = path.join(root, 'plugins');
   const dataDir = path.join(root, 'data');
-  const selfDir = path.join(pluginsDir, 'dsh2agy-native-panels');
-  writeJson(path.join(selfDir, 'plugin.json'), { name: 'Native Panels', version: '1.1.1' });
+  const selfDir = path.join(pluginsDir, 'any2agy-manager');
+  writeJson(path.join(selfDir, 'plugin.json'), { name: 'any2agy-manager', displayName: '原生管理器', version: '1.1.1' });
 
   const updater = createPluginUpdater({
     env: { GITHUB_TOKEN: 'test-token' },
@@ -199,7 +216,7 @@ test('宿主自更新生成 update-helper.cjs 并返回 selfUpdate 标记', asyn
     },
   });
 
-  const res = await updater.applyUpdate({ pluginId: 'dsh2agy-native-panels', forceCheck: true });
+  const res = await updater.applyUpdate({ pluginId: 'any2agy-manager', forceCheck: true });
   assert.equal(res.ok, true);
   assert.equal(res.selfUpdate, true);
   assert.equal(fs.existsSync(path.join(dataDir, 'update-helper.cjs')), true);
@@ -209,7 +226,7 @@ test('宿主自更新生成 update-helper.cjs 并返回 selfUpdate 标记', asyn
     targetDir: '/tmp/t',
     backupDir: '/tmp/b',
     receiptPath: '/tmp/r.json',
-    pluginId: 'dsh2agy-native-panels',
+    pluginId: 'any2agy-manager',
     fromVersion: '1.1.1',
     toVersion: '1.2.0',
   });

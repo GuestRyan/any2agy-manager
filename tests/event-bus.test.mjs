@@ -79,3 +79,22 @@ test('event-bus 持久化事件、生成并清理 event-bridge.json，且严格�
   assert.equal(bus.removeOwnBridgeDescriptor(process.pid), true);
   assert.equal(fs.existsSync(eventBridgePath(tmp)), false);
 });
+test('event-bus 主写 any2agy-manager 数据目录时双写旧路径并在清理时同步移除', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dsnp-ev-legacy-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const dataDir = path.join(root, 'any2agy-manager');
+  const legacyDir = path.join(root, 'dsh2agy-native-panels');
+  fs.mkdirSync(dataDir, { recursive: true });
+  const bus = createEventBus({ dataDir });
+  assert.equal(bus.writeBridgeDescriptor({ url: 'http://127.0.0.1:12345', token: 't'.repeat(32), pid: process.pid }), true);
+  assert.ok(fs.existsSync(eventBridgePath(dataDir)));
+  assert.ok(fs.existsSync(eventBridgePath(legacyDir)));
+  const main = JSON.parse(fs.readFileSync(eventBridgePath(dataDir), 'utf8'));
+  const legacy = JSON.parse(fs.readFileSync(eventBridgePath(legacyDir), 'utf8'));
+  assert.equal(legacy.url, main.url);
+  assert.equal(legacy.token, main.token);
+  assert.equal(legacy.pid, process.pid);
+  assert.equal(bus.removeOwnBridgeDescriptor(process.pid), true);
+  assert.equal(fs.existsSync(eventBridgePath(dataDir)), false);
+  assert.equal(fs.existsSync(eventBridgePath(legacyDir)), false);
+});
