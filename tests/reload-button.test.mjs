@@ -290,6 +290,8 @@ test('CSS 满足 TCB_Style_S1 零禁令且包含 -webkit-app-region:no-drag 与�
   assert.ok(css.includes('z-index:15'));
   assert.ok(!css.includes('.dsnp-reload-sep'), '移除隐藏项后不应保留多余分隔线样式');
   assert.ok(css.includes('html[data-motion="off"]'));
+  assert.ok(css.includes('html[data-motion="off"] .dsnp-nav-btn:active,html[data-motion="off"] .dsnp-reload-btn:active{transform:none!important;}'));
+  assert.ok(!css.includes('}.dsnp-nav-btn:active,.dsnp-reload-btn:active{transform:none!important;}'));
   assert.ok(!css.includes('prefers-reduced-motion'));
   assert.doesNotMatch(css, /transition\s*:\s*all\b/i);
   assert.doesNotMatch(css, /scale\(\s*0\s*\)/i);
