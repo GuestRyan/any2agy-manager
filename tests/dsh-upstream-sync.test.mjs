@@ -33,15 +33,14 @@ function writeText(filePath, text) {
   fs.writeFileSync(filePath, text, 'utf8');
 }
 
-test('DSH_UPSTREAM_MAP strictly covers only the 3 migrated plugins', () => {
+test('DSH_UPSTREAM_MAP strictly covers only the 2 active migrated plugins', () => {
   assert.deepEqual([...DSH_MANAGED_IDS].sort(), [
-    'dsh2agy-genui',
     'dsh2agy-prime-memory',
     'dsh2agy-workbuddy-connect',
   ]);
   assert.equal(DSH_UPSTREAM_MAP['dsh2agy-prime-memory'].bridgeMode, 'thin-ref');
   assert.equal(DSH_UPSTREAM_MAP['dsh2agy-workbuddy-connect'].bridgeMode, 'vendor-copy');
-  assert.equal(DSH_UPSTREAM_MAP['dsh2agy-genui'].bridgeMode, 'bundle-build');
+  assert.equal(DSH_UPSTREAM_MAP['dsh2agy-genui'], undefined);
   assert.equal(DSH_UPSTREAM_MAP['dsh2agy-ops'], undefined);
 });
 
@@ -187,11 +186,8 @@ test('Tier 2 staging smoke failure leaves original plugin untouched; successful 
 test('calibrated allowlist passes known baseline deps and blocks new unknown @deepseek-ai/* deps', () => {
   const pm = DSH_UPSTREAM_MAP['dsh2agy-prime-memory'];
   const wb = DSH_UPSTREAM_MAP['dsh2agy-workbuddy-connect'];
-  const gu = DSH_UPSTREAM_MAP['dsh2agy-genui'];
-
   assert.deepEqual(findUnadaptedDeepseekDeps({ peerDependencies: { '@deepseek-ai/cordis': '*', '@deepseek-ai/dsh-llm': '*' } }, pm.allowedDeepseekDeps), []);
   assert.deepEqual(findUnadaptedDeepseekDeps({ peerDependencies: { '@deepseek-ai/dsh-llm-pi-ai': '*' } }, wb.allowedDeepseekDeps), []);
-  assert.deepEqual(findUnadaptedDeepseekDeps({ dependencies: { '@deepseek-ai/schemastery': '^3.20.1' } }, gu.allowedDeepseekDeps), []);
-  assert.deepEqual(findUnadaptedDeepseekDeps({ peerDependencies: { '@deepseek-ai/cordis': '*', '@deepseek-ai/dsh-brand-new': '*' } }, gu.allowedDeepseekDeps), ['@deepseek-ai/dsh-brand-new']);
+  assert.deepEqual(findUnadaptedDeepseekDeps({ peerDependencies: { '@deepseek-ai/cordis': '*', '@deepseek-ai/dsh-brand-new': '*' } }, pm.allowedDeepseekDeps), ['@deepseek-ai/dsh-brand-new']);
   assert.equal(classifyDshRisk({ entry: wb, syncedVersion: '0.1.0', upstreamVersion: '5.43.4', unadaptedDeps: [], dirtyRepo: false, hasChange: true }).tier, 3);
 });

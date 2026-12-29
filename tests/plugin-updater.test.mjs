@@ -39,7 +39,7 @@ test('isManagedPluginId 与 semver / GitHub 仓库解析支持 *2agy-*（含 dsh
   assert.equal(compareSemver('1.1.0-beta.1', '1.1.0'), -1);
 
   assert.equal(parseGithubRepo('https://github.com/GuestRyan/dsh2agy-xiaojiang.git'), 'GuestRyan/dsh2agy-xiaojiang');
-  assert.equal(parseGithubRepo('GuestRyan/dsh2agy-native-panels'), 'GuestRyan/dsh2agy-native-panels');
+  assert.equal(parseGithubRepo('GuestRyan/any2agy-manager'), 'GuestRyan/any2agy-manager');
   assert.equal(parseGithubRepo('https://evil.example.com/foo/bar'), null);
 });
 
@@ -58,7 +58,7 @@ test('discoverManagedPlugins 仅扫描 *2agy-* 且忽略其他 agy 插件', () =
   assert.deepEqual(list.map((p) => p.id), ['any2agy-manager', 'dsh2agy-legacy-demo', 'dsh2agy-xiaojiang', 'dsh2agy-ops']);
   assert.equal(list[0].isSelf, true);
   assert.equal(list[0].title, '原生管理器');
-  assert.equal(list[0].source?.repo, 'GuestRyan/dsh2agy-native-panels');
+  assert.equal(list[0].source?.repo, 'GuestRyan/any2agy-manager');
   assert.equal(list[1].isSelf, false);
   assert.equal(list[1].source?.repo, 'GuestRyan/dsh2agy-legacy-demo');
   assert.equal(list[2].source?.repo, 'GuestRyan/dsh2agy-xiaojiang');
@@ -76,7 +76,7 @@ test('discoverManagedPlugins 兼容旧名 dsh2agy-native-panels 并映射到同�
   assert.equal(list.length, 1);
   assert.equal(list[0].id, 'dsh2agy-native-panels');
   assert.equal(list[0].isSelf, true);
-  assert.equal(list[0].source?.repo, 'GuestRyan/dsh2agy-native-panels');
+  assert.equal(list[0].source?.repo, 'GuestRyan/any2agy-manager');
   fs.rmSync(root, { recursive: true, force: true });
 });
 
@@ -98,16 +98,16 @@ test('checkGithubLatest 优先读取 Release，404 时回退到语义化 Tag', a
   assert.equal(relRes.kind, 'release');
   assert.equal(relRes.version, '1.2.0');
 
-  const tagRes = await checkGithubLatest('GuestRyan/dsh2agy-native-panels', {
+  const tagRes = await checkGithubLatest('GuestRyan/any2agy-manager', {
     fetchFn: async (url) => {
       if (url.includes('/releases/latest')) return { ok: false, status: 404, json: async () => ({ message: 'Not Found' }) };
       return {
         ok: true,
         status: 200,
         json: async () => [
-          { name: 'v1.0.0', zipball_url: 'https://api.github.com/repos/GuestRyan/dsh2agy-native-panels/zipball/v1.0.0' },
-          { name: 'v1.2.1', zipball_url: 'https://api.github.com/repos/GuestRyan/dsh2agy-native-panels/zipball/v1.2.1' },
-          { name: 'nightly', zipball_url: 'https://api.github.com/repos/GuestRyan/dsh2agy-native-panels/zipball/nightly' },
+          { name: 'v1.0.0', zipball_url: 'https://api.github.com/repos/GuestRyan/any2agy-manager/zipball/v1.0.0' },
+          { name: 'v1.2.1', zipball_url: 'https://api.github.com/repos/GuestRyan/any2agy-manager/zipball/v1.2.1' },
+          { name: 'nightly', zipball_url: 'https://api.github.com/repos/GuestRyan/any2agy-manager/zipball/nightly' },
         ],
       };
     },
@@ -203,7 +203,7 @@ test('宿主自更新生成 update-helper.cjs 并返回 selfUpdate 标记', asyn
           status: 200,
           json: async () => ({
             tag_name: 'v1.2.0',
-            zipball_url: 'https://api.github.com/repos/GuestRyan/dsh2agy-native-panels/zipball/v1.2.0',
+            zipball_url: 'https://api.github.com/repos/GuestRyan/any2agy-manager/zipball/v1.2.0',
             assets: [],
           }),
         };
