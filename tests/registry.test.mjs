@@ -40,9 +40,9 @@ test('固定三面板定义、顺序、环境变量与资源 URI', () => {
   assert.deepEqual(registry.PANEL_IDS, ['pilot', 'memory', 'xiaojiang']);
   const pilot = registry.getRawDefinition('pilot');
   assert.equal(pilot.title, 'Agy-DSH通信');
-  assert.equal(pilot.iconPath, '~/.gemini/config/plugins/agy-dsh-pilot/assets/logo.svg');
+  assert.equal(pilot.iconPath, '~/.gemini/config/plugins/dsh2agy-pilot/assets/logo.svg');
   assert.equal(pilot.command, 'node');
-  assert.deepEqual(pilot.args, ['~/.gemini/config/plugins/agy-dsh-pilot/src/mcp-server.mjs']);
+  assert.deepEqual(pilot.args, ['~/.gemini/config/plugins/dsh2agy-pilot/src/mcp-server.mjs']);
   assert.equal(pilot.resourceUri, 'ui://agy-dsh-pilot/app.html');
   assert.equal(pilot.initTool, 'pilot_open_ui');
   assert.deepEqual(pilot.initArgs, {});
