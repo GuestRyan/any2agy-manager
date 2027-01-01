@@ -267,7 +267,7 @@ function makeDomHarness({ showReloadButton = true, hasPowertools = true, panels 
     : panels;
 
   const script = buildRendererBootstrapScript({
-    version: '1.2.1',
+    version: '1.3.0',
     httpOrigin: 'http://127.0.0.1:43210',
     pageToken: 'a'.repeat(32),
     showReloadButton,

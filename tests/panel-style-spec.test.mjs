@@ -29,7 +29,7 @@ test('Google Sans Flex 离线字体内联与 Mood 解析正常', () => {
   assert.ok(fontCss.includes('data:font/woff2;base64,'));
   assert.ok(fontCss.includes('woff2-variations'));
 
-  assert.equal(PANEL_STYLE_SPEC_VERSION, 'tcb-style-s1/1');
+  assert.equal(PANEL_STYLE_SPEC_VERSION, 'tcb-style-s19/1');
   assert.deepEqual([...SUPPORTED_PANEL_MOODS], ['blue', 'indigo', 'emerald', 'rose', 'amber', 'slate']);
   assert.equal(resolvePanelMood('pilot'), 'indigo');
   assert.equal(resolvePanelMood('memory'), 'emerald');
@@ -39,14 +39,21 @@ test('Google Sans Flex 离线字体内联与 Mood 解析正常', () => {
   assert.equal(resolvePanelMood('unknown', 'invalid'), 'blue');
 });
 
-test('TCB_Style_S1 双主题变量与样式表遵守零禁令规则', () => {
+test('TCB Style S19 双主题变量与样式表遵守零禁令规则', () => {
   const darkVars = buildTcbThemeVariables('dark', 'indigo');
   const lightVars = buildTcbThemeVariables('light', 'amber');
   assert.equal(darkVars['--x-bg'], '#0b0f17');
   assert.equal(darkVars['--mood-accent'], '#4a82ff');
   assert.equal(lightVars['--x-bg'], '#f1f5fb');
   assert.equal(lightVars['--mood-accent'], '#b84705');
+  assert.equal(darkVars['--fs-base'], '13px');
+  assert.equal(darkVars['--sp-4'], '16px');
+  assert.equal(darkVars['--r-md'], '12px');
+  assert.equal(darkVars['--press-scale'], '0.96');
+  assert.ok(darkVars['--surface-hover']);
+  assert.ok(darkVars['--mood-accent-border']);
   assert.ok(darkVars['--font-sans'].includes('Google Sans Flex'));
+  assert.equal(darkVars['--font-sans'].includes('Google Sans Flex Variable'), false);
   assert.ok(darkVars['--color-background-primary'] === '#0b0f17');
   assert.ok(darkVars['--pt-bg'] === '#0b0f17');
 
@@ -64,12 +71,17 @@ test('TCB_Style_S1 双主题变量与样式表遵守零禁令规则', () => {
   assert.ok(css.includes('--pt-bg:#0b0f17'));
   assert.ok(css.includes('--mood-accent:#57B87A'));
   assert.ok(css.includes('--ease-spring:'));
-  assert.ok(css.includes('@keyframes dsnpAuroraDrift'));
-  assert.ok(css.includes('@keyframes dsnpCardEnter'));
+  assert.ok(css.includes('scale(var(--press-scale))'));
+  assert.ok(css.includes('scrollbar-gutter:stable'));
   assert.ok(css.includes('data:font/woff2;base64,'));
   assert.ok(css.includes('html[data-theme="light"]'));
   assert.ok(css.includes('html[data-motion="off"]'));
   assert.ok(!css.includes('prefers-reduced-motion'));
+  assert.ok(!css.includes('dsnpAuroraDrift'));
+  assert.ok(!css.includes('dsnpCardEnter'));
+  assert.ok(!css.includes('body::before'));
+  assert.ok(!css.includes('translateY(-2.5px)'));
+  assert.ok(!css.includes('scale(0.95)'));
   assert.ok(css.includes('font-synthesis:none'));
   assert.doesNotMatch(css, /transition\s*:\s*all\b/i);
   assert.doesNotMatch(css, /scale\(\s*0\s*\)/i);
@@ -120,7 +132,7 @@ test('local-http-host 注入 panel mood 与离线字体且不泄露 token', asyn
   assert.equal(text.includes(httpHost.token), false);
 });
 
-test('开发者规范文档与 panel-starter 参考模板符合 TCB_Style_S1 约束', () => {
+test('开发者规范文档与 panel-starter 参考模板符合 TCB Style S19 约束', () => {
   const root = path.resolve(here, '..');
   const readNoBom = (rel) => {
     const buf = fs.readFileSync(path.join(root, rel));
@@ -133,16 +145,15 @@ test('开发者规范文档与 panel-starter 参考模板符合 TCB_Style_S1 约
   };
 
   const spec = readNoBom('docs/PANEL_STYLE_SPEC.md');
-  assert.ok(spec.includes('tcb-style-s1/1'));
+  assert.ok(spec.includes('tcb-style-s19/1'));
   assert.ok(spec.includes('font-family: "Google Sans Flex"'));
   assert.ok(spec.includes('window.__DSH_NATIVE_PANELS_HOST__'));
   assert.ok(spec.includes('com.google.antigravity/ui.entrypoints'));
-  assert.ok(spec.includes('examples/panel-starter/'));
-  assert.equal(spec.includes('Google Sans Flex Variable'), false, 'spec should match actual injected @font-face family name');
+  assert.ok(spec.includes('禁止引用 `"Google Sans Flex Variable"`'));
 
   const manifest = JSON.parse(readNoBom('examples/panel-starter/native-panel.json'));
   assert.equal(manifest.schemaVersion, 1);
-  assert.equal(manifest.panel.styleSpec, 'tcb-style-s1');
+  assert.equal(manifest.panel.styleSpec, 'tcb-style-s19');
   assert.ok(SUPPORTED_PANEL_MOODS.includes(manifest.panel.mood));
 
   const starterHtml = readNoBom('examples/panel-starter/app.html');
@@ -150,10 +161,10 @@ test('开发者规范文档与 panel-starter 参考模板符合 TCB_Style_S1 约
   assert.doesNotMatch(starterHtml, /transition\s*:\s*all\b/i);
   assert.doesNotMatch(starterHtml, /scale\(\s*0\s*\)/i);
   assert.doesNotMatch(starterHtml, /ease-in\b/i);
-  for (const cls of ['dsnp-topbar', 'dsnp-tabs', 'dsnp-tab', 'dsnp-card', 'dsnp-btn', 'dsnp-btn-primary', 'dsnp-input', 'dsnp-badge']) {
+  for (const cls of ['tcb-shell', 'tcb-topbar', 'tcb-brand-dot', 'tcb-stage', 'tcb-tabs', 'tcb-tab', 'tcb-card', 'tcb-btn', 'tcb-btn-primary', 'tcb-switch']) {
     assert.match(starterHtml, new RegExp('\\b' + cls + '\\b'), 'missing semantic class: ' + cls);
   }
   const injected = injectHostIntoHtml(starterHtml, { panelId: manifest.id, mood: manifest.panel.mood });
-  assert.ok(injected.includes('data-style-spec="tcb-style-s1"'));
+  assert.ok(injected.includes('data-style-spec="tcb-style-s19"'));
   assert.ok(injected.includes('data:font/woff2;base64,'));
 });

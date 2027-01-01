@@ -1,6 +1,6 @@
-# DSH2AGY 面板视觉与接入规范（`tcb-style-s1/1`）
+# DSH2AGY 面板视觉与接入规范（`tcb-style-s19/1`）
 
-本规范由 `any2agy-manager`（原生管理器）统一定义与运行期注入，用于约束所有接入原生管理器的 `*2agy-*` 插件以及第三方开发者面板。保持同一套规范文档、离线字体、运行时样式表与参考模板同源，可确保插件之间风格一致、字体离线可用、滚动流畅且互不干扰。
+本规范由 `any2agy-manager`（原生管理器）统一定义与运行期注入，用于约束所有接入原生管理器的 `*2agy-*` 插件以及第三方开发者面板。保持同一套规范文档、离线字体、运行时样式表、页面骨架与参考模板同源，可确保全部托管面板视觉完全一致、字体离线可用、滚动流畅且深浅主题对等。
 
 ## 1. 适用范围与侧栏隔离
 
@@ -15,21 +15,19 @@
 宿主在响应 `GET /panel/:id` 时，会自动在面板 HTML 的 `</head>` 之前插入以下节点（若缺少 `</head>` 则包入 `<head>` 或置于开头），不会改动原页面 `body` 与业务脚本：
 
 1. `<meta name="dsh-native-panel-host" content="any2agy-manager/<version>">`
-2. `<meta name="dsh-native-panel-style-spec" data-style-spec="tcb-style-s1" content="tcb-style-s1/1">`
-3. `<style id="dsh-native-theme">`：包含离线 `@font-face`、深色/浅色 `TCB_Style_S1` 变量、6 组 Mood 覆写规则、滚动条与 `.dsnp-*` 语义类基础样式。
+2. `<meta name="dsh-native-panel-style-spec" data-style-spec="tcb-style-s19" content="tcb-style-s19/1">`
+3. `<style id="dsh-native-theme">`：包含离线 `@font-face`、深色/浅色 `TCB Style S19` 全量离散令牌、6 组 Mood 覆写规则、6px 细滚动条与标准 `.tcb-*` / `.dsnp-*` 组件样式（**零 `!important` 白名单劫持**）。
 4. `<script id="dsh-native-host-bootstrap">`：执行以下初始化动作：
-   - 同步 `document.documentElement.dataset` 字段：`styleSpec`（固定 `"tcb-style-s1"`）、`theme`（`"dark"` 或 `"light"`）、`mood`、`panelId`。
+   - 同步 `document.documentElement.dataset` 字段：`styleSpec`（固定 `"tcb-style-s19"`）、`theme`（`"dark"` 或 `"light"`）、`mood`、`panelId`。
    - 挂载只读对象 `window.__DSH_NATIVE_PANELS_HOST__`，包含 `name`、`version`、`context` 与 `callBridge(method, params)`。
    - 监听父窗口 `message` 事件（`event.data.type === "dsh-native-panels:host-context"`），在宿主切换主题或上下文时自动更新根节点 CSS 变量与 `dataset`。
 
 ### `ui/initialize` 变量与注入样式的分工
 
-- **MCP Apps 握手（`ui/initialize`）**：宿主仅通过 `hostContext.styles.variables` 下发官方 `@modelcontextprotocol/ext-apps` 白名单变量（如 `--color-*`、`--font-sans`、`--font-mono`、`--border-radius-*`、`--shadow-*`），保证通过严格的 Zod 枚举校验。
-- **完整 `TCB_Style_S1` 扩展变量**：`--x-bg`、`--glass-*`、`--mood-*`、`--ease-*` 与旧版兼容变量 `--pt-*` 均由 `<style id="dsh-native-theme">` 直接注入，不写入 `ui/initialize` 握手参数。
+- **MCP Apps 握手（`ui/initialize`）**：宿主仅通过 `hostContext.styles.variables` 下发官方 `@modelcontextprotocol/ext-apps` 白名单变量（`--color-*`、`--font-sans`、`--font-mono`、`--border-radius-*`、`--shadow-*`），保证通过严格的 Zod 枚举校验。
+- **完整 `TCB Style S19` 扩展变量**：`--x-bg`、`--glass-*`、`--mood-*`、`--surface-*`、`--fs-*`、`--fw-*`、`--lh-*`、`--sp-*`、`--r-*`、`--z-*`、`--press-scale`、`--icon-stroke`、`--motion-scale`、`--ease-*` 与旧版兼容变量 `--pt-*` 均由 `<style id="dsh-native-theme">` 直接注入。
 
 ### 通过宿主调用 MCP 工具
-
-面板内部可直接调用 `window.__DSH_NATIVE_PANELS_HOST__.callBridge(method, params)` 转发至当前面板绑定的 MCP 服务（内部请求本机回环 `POST /api/bridge`），无需自行拼接令牌或地址：
 
 ```js
 const host = window.__DSH_NATIVE_PANELS_HOST__;
@@ -41,156 +39,104 @@ const result = await host.callBridge('tools/call', {
 
 ## 3. 离线西文字体规范
 
-宿主在 `assets/fonts/` 中随包内置两份 Google Sans Flex 可变字体文件：
-
-- `google-sans-flex-latin-wght-normal.woff2`（约 51 KB，基础拉丁字符与数字）
-- `google-sans-flex-latin-ext-wght-normal.woff2`（约 26 KB，扩展拉丁字符）
-
-宿主通过 `data:font/woff2;base64,...` 内联注入 **2 条** `@font-face` 规则（每份文件 1 条），统一声明：
+宿主在 `assets/fonts/` 中随包内置两份 Google Sans Flex 可变字体文件，通过 `data:font/woff2;base64,...` 内联注入 2 条 `@font-face` 规则：
 
 - `font-family: "Google Sans Flex"`
-- `font-style: normal`
-- `font-display: swap`
-- `font-weight: 1 1000`
+- `font-style: normal`、`font-display: swap`、`font-weight: 1 1000`
 - `format("woff2-variations")` 与对应 `unicode-range`
 
-统一字体栈与排版约束：
+统一字体栈：
 
 - `--font-sans`：`"Google Sans Flex", "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", sans-serif`
 - `--font-mono`：`"Google Sans Flex", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`
-- 禁止引用 Google Fonts 或任何外网字体 CDN，也禁止在字体 URL 中拼接查询令牌。
-- 全局启用 `font-synthesis: none`；所有数字、配额、时间、编号与计数必须启用 `font-variant-numeric: tabular-nums`。
+- 禁止引用 `"Google Sans Flex Variable"`、`"Inter"` 或任何外网字体 CDN。
+- 全局启用 `font-synthesis: none`；所有数字、配额、时间、编号与计数启用 `font-variant-numeric: tabular-nums`。
 
-## 4. 完整 CSS 变量速查表
+## 4. 核心设计决策与 CSS 变量速查表
 
-### 4.1 基础色板与语义状态
+### 4.1 纯净画布与材质预算
+
+- **纯净画布**：暗色 `#0b0f17`、浅色 `#f1f5fb`。严禁全页极光光斑（`dsnpAuroraDrift`、`hs-aurora`、`hs-orb`、`body::before` 径向光晕）。
+- **克制模糊预算**：`backdrop-filter: blur(16px)` 仅用于全宽吸顶顶栏（Tier 1），`blur(18px)` 仅用于浮窗/对话框/Toast（Tier 3）；内容卡片（Tier 2）严禁使用 `backdrop-filter`。
+
+### 4.2 离散阶梯令牌（S19）
+
+| 类别 | 令牌 |
+| --- | --- |
+| 字号 | `--fs-xs: 11px`、`--fs-sm: 12px`、`--fs-base: 13px`、`--fs-md: 15px`、`--fs-lg: 18px`、`--fs-xl: 22px`、`--fs-2xl: 28px` |
+| 字重 | `--fw-regular: 400`、`--fw-medium: 550`、`--fw-semibold: 600`、`--fw-bold: 700` |
+| 行高 | `--lh-tight: 1.25`、`--lh-base: 1.5`、`--lh-relaxed: 1.65` |
+| 间距 | `--sp-1: 4px`、`--sp-2: 8px`、`--sp-3: 12px`、`--sp-4: 16px`、`--sp-5: 20px`、`--sp-6: 24px` |
+| 圆角 | `--r-xs: 6px`、`--r-sm: 8px`、`--r-md: 12px`、`--r-lg: 16px`、`--r-full: 9999px` |
+| 层级 | `--z-sticky: 20`、`--z-dropdown: 40`、`--z-modal: 60`、`--z-popover: 80`、`--z-toast: 100` |
+| 交互 | `--press-scale: 0.96`、`--icon-stroke: 1.75`、`--motion-scale: 1` |
+
+### 4.3 基础色板与三层玻璃
 
 | 变量名 | 深色（默认） | 浅色（`html[data-theme="light"]`） | 说明 |
 | --- | --- | --- | --- |
-| `--x-bg` | `#0b0f17` | `#f1f5fb` | 页面底色（深空 / 瓷白） |
-| `--text` | `#e6edf3` | `#161c26` | 主文本色 |
-| `--muted` | `#8b95a5` | `#61728a` | 次要说明文本色 |
-| `--mood-rim` | `rgba(255, 255, 255, 0.14)` | `rgba(255, 255, 255, 0.84)` | 玻璃顶部细高光描边色 |
-| `--input-bg` | `rgba(12, 16, 24, 0.74)` | `rgba(255, 255, 255, 0.86)` | 输入框与分段标签底色 |
-| `--input-border` | `rgba(255, 255, 255, 0.10)` | `rgba(15, 23, 42, 0.12)` | 输入框与分段标签边框 |
-| `--ok` | `#3fb950` | `#1f7340` | 成功 / 健康 |
-| `--warn` | `#f59e0b` | `#b84705` | 提醒 / 警告 |
-| `--danger` | `#f85149` | `#be123c` | 错误 / 危险 |
+| `--x-bg` | `#0b0f17` | `#f1f5fb` | 页面底色 |
+| `--text` | `#e6edf3` | `#161c26` | 主文本 |
+| `--muted` | `#8b95a5` | `#61728a` | 次要说明 |
+| `--surface-hover` | `rgba(255, 255, 255, 0.06)` | `rgba(15, 23, 42, 0.05)` | 悬停浅填充 |
+| `--surface-subtle` | `rgba(148, 163, 184, 0.08)` | `rgba(15, 23, 42, 0.04)` | 辅助底色 |
+| `--mood-rim` | `rgba(255, 255, 255, 0.14)` | `rgba(255, 255, 255, 0.84)` | 顶部细高光 |
+| `--mood-accent-border` | `color-mix(in srgb, var(--mood-accent) 44%, transparent)` | 同左 | 强调描边 |
+| `--glass-rail` | `rgba(17, 24, 39, 0.72)` | `rgba(255, 255, 255, 0.74)` | Tier 1 顶栏 |
+| `--glass-card` | `linear-gradient(180deg, rgba(22, 29, 41, 0.90), rgba(14, 19, 28, 0.93))` | `linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(246, 249, 255, 0.88))` | Tier 2 卡片 |
+| `--glass-popover` | `rgba(20, 26, 36, 0.84)` | `rgba(255, 255, 255, 0.86)` | Tier 3 浮层 |
+| `--input-bg` | `rgba(12, 16, 24, 0.74)` | `rgba(255, 255, 255, 0.86)` | 输入框/标签底 |
+| `--input-border` | `rgba(255, 255, 255, 0.10)` | `rgba(15, 23, 42, 0.12)` | 输入框/标签边 |
 
-### 4.2 三层液态玻璃材质变量
+## 5. 6 组 Mood 强调色与清单声明
 
-| 变量名 | 深色（默认） | 浅色 | 说明 |
-| --- | --- | --- | --- |
-| `--glass-rail` | `rgba(17, 24, 39, 0.72)` | `rgba(255, 255, 255, 0.74)` | Tier 1 顶栏 / 侧栏背景 |
-| `--glass-rail-border` | `rgba(255, 255, 255, 0.10)` | `rgba(15, 23, 42, 0.08)` | Tier 1 边框 |
-| `--glass-rail-shadow` | `0 12px 36px rgba(0, 0, 0, 0.52), inset 0 1px 0 var(--mood-rim)` | `0 12px 32px rgba(15, 23, 42, 0.10), inset 0 1px 0 var(--mood-rim)` | Tier 1 阴影与顶边高光 |
-| `--glass-card` | `linear-gradient(180deg, rgba(22, 29, 41, 0.90), rgba(14, 19, 28, 0.93))` | `linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(246, 249, 255, 0.88))` | Tier 2 内容卡片渐变 |
-| `--glass-card-border` | `rgba(255, 255, 255, 0.09)` | `rgba(15, 23, 42, 0.09)` | Tier 2 边框 |
-| `--glass-card-shadow` | `0 6px 24px rgba(0, 0, 0, 0.38), inset 0 1px 0 var(--mood-rim)` | `0 6px 20px rgba(15, 23, 42, 0.07), inset 0 1px 0 var(--mood-rim)` | Tier 2 阴影与顶边高光 |
-| `--glass-popover` | `rgba(20, 26, 36, 0.84)` | `rgba(255, 255, 255, 0.86)` | Tier 3 浮窗 / 弹层背景 |
-| `--glass-popover-border` | `rgba(255, 255, 255, 0.12)` | `rgba(15, 23, 42, 0.11)` | Tier 3 边框 |
-| `--glass-popover-shadow` | `0 18px 48px rgba(0, 0, 0, 0.65), inset 0 1px 0 var(--mood-rim)` | `0 16px 40px rgba(15, 23, 42, 0.16), inset 0 1px 0 var(--mood-rim)` | Tier 3 阴影与顶边高光 |
-
-### 4.3 Mood 动态色令牌与动效曲线
-
-- Mood 令牌（随 `html[data-mood="<mood>"]` 与浅深主题自动切换）：
-  - `--mood-accent`：当前面板主强调色
-  - `--mood-accent-soft`：选中态胶囊与聚焦光晕浅底色
-  - `--mood-btn-bg`：主按钮纵向渐变背景
-  - `--mood-glow`：主按钮悬停投影光晕
-  - `--mood-orb-1`、`--mood-orb-2`：背景固定极光渐变光斑色
-- 动效曲线令牌：
-  - `--ease-out`: `cubic-bezier(0.23, 1, 0.32, 1)`（常规交互与按钮反馈）
-  - `--ease-fluid`: `cubic-bezier(0.22, 1, 0.36, 1)`（背景氛围与平滑过渡）
-  - `--ease-drawer`: `cubic-bezier(0.32, 0.72, 0, 1)`（抽屉与侧栏展开）
-  - `--ease-spring`: `cubic-bezier(0.34, 1.56, 0.64, 1)`（开关与胶囊弹性回弹）
-
-### 4.4 官方 MCP Apps 标准变量与兼容变量
-
-- 官方标准变量（同时通过 `ui/initialize` 下发）：
-  - 背景：`--color-background-primary`、`--color-background-secondary`、`--color-background-tertiary`、`--color-background-inverse`、`--color-background-ghost`
-  - 文本：`--color-text-primary`、`--color-text-secondary`、`--color-text-tertiary`、`--color-text-inverse`、`--color-text-ghost`、`--color-text-danger`、`--color-text-success`、`--color-text-warning`、`--color-text-info`
-  - 边框与聚焦：`--color-border-primary`、`--color-border-secondary`、`--color-border-tertiary`、`--color-ring-primary`
-  - 字体：`--font-sans`、`--font-mono`
-  - 圆角：`--border-radius-sm`（`6px`）、`--border-radius-md`（`8px`）、`--border-radius-lg`（`12px`）、`--border-radius-xl`（`16px`）、`--border-radius-full`（`9999px`）
-  - 阴影：`--shadow-hairline`、`--shadow-sm`、`--shadow-md`、`--shadow-lg`
-- 旧版面板兼容变量（仅在 `<style id="dsh-native-theme">` 注入）：`--pt-bg`、`--pt-fg`、`--pt-card`、`--pt-secondary`、`--pt-secondary-fg`、`--pt-muted`、`--pt-border`、`--pt-primary`、`--pt-success`、`--pt-warning`、`--pt-error`、`--pt-font-sans`、`--pt-font-mono`。新开发面板建议直接使用 `TCB_Style_S1` 或 `--color-*` 变量。
-
-## 5. 三层材质与 `backdrop-filter` 预算
-
-| 层级 | 用途 | 材质令牌 | 是否允许 `backdrop-filter` |
-| --- | --- | --- | --- |
-| Tier 1 | 顶栏、侧栏、吸顶头部 | `--glass-rail` + `--glass-rail-border` + `--glass-rail-shadow` | 允许（`blur(16px)`） |
-| Tier 2 | 内容卡片、设置块、表格容器 | `--glass-card` + `--glass-card-border` + `--glass-card-shadow` | 禁止（保障滚动帧率） |
-| Tier 3 | 浮窗、气泡、Toast、对话框 | `--glass-popover` + `--glass-popover-border` + `--glass-popover-shadow` | 允许（`blur(18px)`） |
-
-- 同屏处于渲染中的 `backdrop-filter` 层数不得超过 **2 层**。
-- 环境极光氛围由宿主通过固定 `body::before` 径向渐变绘制（`pointer-events: none; z-index: 0`），面板页面不要再在主容器叠加全屏模糊层。
-
-## 6. 6 组 Mood 情绪色盘与清单声明
-
-在插件根目录 `native-panel.json` 的 `panel` 对象中声明可选 `mood` 与 `styleSpec`：
+保留各插件辨识色，仅用于顶栏圆点、激活标签、选中开关、聚焦环与实心主按钮，外壳与控件几何 100% 一致：
 
 ```json
 "panel": {
   "resourceUri": "ui://example/app.html",
   "initTool": "example_open_ui",
   "mood": "blue",
-  "styleSpec": "tcb-style-s1"
+  "styleSpec": "tcb-style-s19"
 }
 ```
 
-| `mood` | 深色主色 | 浅色主色 | 推荐场景（内置默认） |
+| `mood` | 深色主色 | 浅色主色 | 内置默认归属 |
 | --- | --- | --- | --- |
-| `blue` | `#60a5fa` | `#2563eb` | 状态概览与悬浮挂件（`xiaojiang`，也是未识别值时的默认色） |
-| `indigo` | `#4a82ff` | `#023591` | 通信与会话编排（`pilot`） |
-| `emerald` | `#57B87A` | `#1f7340` | 记忆、知识与记录（`memory`） |
+| `blue` | `#60a5fa` | `#2563eb` | 原生管理器、小江挂件（及默认兜底） |
+| `indigo` | `#4a82ff` | `#023591` | Agy-DSH通信（`pilot`） |
+| `emerald` | `#57B87A` | `#1f7340` | 记忆库（`memory`） |
 | `rose` | `#ff859d` | `#be123c` | 媒体、审批与校验 |
-| `amber` | `#fb923c` | `#b84705` | 网关、配额与目录（`workbuddy`） |
-| `slate` | `#cbd5e1` | `#475569` | 中性工具与全局设置 |
+| `amber` | `#fb923c` | `#b84705` | WorkBuddy（`workbuddy`） |
+| `slate` | `#cbd5e1` | `#475569` | 中性工具 |
 
-## 7. 开箱即用 `.dsnp-*` 语义类名
+## 6. 标准页面骨架与 `.tcb-*` / `.dsnp-*` 语义类
 
-宿主注入的样式表已为以下类名配置统一外观与交互，第三方开发者可直接复用，无需重复编写玻璃材质、圆角与悬停动画：
+所有托管面板统一采用以下骨架与组件契约（`.tcb-*` 与 `.dsnp-*` 同源互为别名，零 `!important` 劫持）：
 
-| 类名 | 作用 | 默认样式要点 |
-| --- | --- | --- |
-| `.dsnp-topbar` | 顶部吸顶栏（Tier 1） | `--glass-rail` 背景、`blur(16px)`、底部分割线与阴影 |
-| `.dsnp-card` | 内容卡片（Tier 2） | `--glass-card` 渐变、`12px` 圆角、禁止 `backdrop-filter` |
-| `.dsnp-popover` | 浮层、菜单、气泡（Tier 3） | `--glass-popover` 背景、`12px` 圆角、`blur(18px)` |
-| `.dsnp-btn` | 通用按钮 | `8px` 圆角、悬停 `translateY(-1px)`、按下 `scale(0.98)` |
-| `.dsnp-btn-primary` | 主操作按钮 | `--mood-btn-bg` 渐变、白字、悬停 `--mood-glow` |
-| `.dsnp-tabs` | 分段标签容器 | `--input-bg` 胶囊底、`9999px` 圆角、`2px` 内边距 |
-| `.dsnp-tab` | 分段标签项 | `9999px` 圆角；加 `.active` 启用 `--mood-accent-soft` 高亮与细内描边 |
-| `.dsnp-input` | 输入框、下拉框、文本域 | `--input-bg` 背景、`--input-border` 边框、`8px` 圆角 |
-| `.dsnp-badge` | 状态徽标 | `9999px` 圆角、数字自动 `tabular-nums` |
+| 类名 | 规格要点 |
+| --- | --- |
+| `.tcb-shell` / `.dsnp-shell` | `display: flex; flex-direction: column; min-height: 100vh;` |
+| `.tcb-topbar` / `.dsnp-topbar` | 全宽吸顶、`min-height: 56px; padding: 12px 20px;`、`--glass-rail` + `blur(16px)` |
+| `.tcb-brand-dot` / `.dsnp-brand-dot` | `8px × 8px` 圆形，`background: var(--mood-accent)` |
+| `.tcb-stage` / `.dsnp-stage` | 主滚动区，`overflow-y: auto; scrollbar-gutter: stable; padding: 16px 20px 24px;` |
+| `.tcb-card` / `.dsnp-card` | `border-radius: 12px; padding: 16px;`、静止无入场/悬停位移；可交互卡加 `.tcb-card-interactive` 仅轻亮边框 |
+| `.tcb-popover` / `.dsnp-popover` | 浮层/Toast/对话框，`border-radius: 12px;`、`blur(18px)` |
+| `.tcb-btn` / `.dsnp-btn` | `height: 30px; padding: 0 12px; border-radius: 8px;`、悬停零位移仅 `--surface-hover` + 强调描边、按下 `scale(0.96)` |
+| `.tcb-btn-sm` / `.dsnp-btn-sm` | `height: 26px; padding: 0 9px; border-radius: 6px; font-size: 11px;` |
+| `.tcb-btn-primary` / `.dsnp-btn-primary` | 实心 `--mood-btn-bg`、白字，每屏最多 1 个主 CTA |
+| `.tcb-btn-danger` / `.dsnp-btn-danger` | 危险语义色按钮 |
+| `.tcb-tabs` / `.dsnp-tabs` + `.tcb-tab` | 胶囊分段条 + 激活态 `--mood-accent-soft` |
+| `.tcb-switch` | `38px × 22px` 开关、`16px` 圆滑块、`translateX(16px)`、开启态 `var(--mood-accent)` |
+| `.tcb-toggle-chip` | `height: 28px; padding: 0 10px; border-radius: 8px;` |
+| `.tcb-input` / `.dsnp-input` | `min-height: 32px; padding: 0 10px; border-radius: 8px;` |
+| `.tcb-badge` / `.dsnp-badge` | `height: 22px; padding: 0 8px; border-radius: 9999px; tabular-nums` |
+| `.tcb-row` | `display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px;` |
 
-滚动条已由宿主统一设置为 6px 无箭头圆角细滚动条与透明轨道。
+## 7. 动效硬约束与反漂移规则
 
-## 8. 动效硬约束与内置 TCB 特效
-
-- **内置动效（宿主自动注入）**：
-  - **动态极光慢速漂移**：固定 `body::before` 极光渐变执行 `dsnpAuroraDrift`（24s 循环 `transform` 缓动，零模糊开销）。
-  - **卡片浮现与悬停浮起高光**：`.dsnp-card` 启用 `dsnpCardEnter`（`translateY(10px) + opacity: 0 → 1`）入场；鼠标细指针悬停时轻浮 `translateY(-2px)` 并点亮 `--mood-accent` 边缘高光（禁止对滚动卡片叠加 `backdrop-filter`）。
-  - **按钮悬停上浮提亮与回弹按压**：`.dsnp-btn` 等通用按钮悬停上浮 `2px` 并微幅提亮，按下 `scale(0.97)`，主按钮悬停呈现 `--mood-glow` 投影。
-  - **动态色温流转、分屏滑入与开关弹性**：切换面板或选中插件时更新 `data-mood` 平滑切换主题色；分屏右栏以 `translateX(14px) + opacity` 滑入，开关圆点使用 `--ease-spring` 回弹。
-- **硬约束**：
-  - 仅使用 GPU 友好属性：`transform`、`opacity`、`background-color`、`border-color`、`box-shadow`、`filter`。
-  - 禁止添加全屏光标大光晕或随鼠标移动的模糊光斑。
-  - 常规交互曲线统一使用 `--ease-out`（`cubic-bezier(0.23, 1, 0.32, 1)`）。
-  - 严禁使用 `transition: all`、`scale(0)` 入场或 `ease-in` 曲线。
-  - 必须响应应用级动效模式 `html[data-motion="full|subtle|off"]`：`off` 时关闭动画、过渡与位移，`subtle` 可减弱装饰性动效；不要依赖浏览器媒体查询。
-
-## 9. 第三方开发者快速起步与自检清单
-
-1. 复制仓库中的 `examples/panel-starter/native-panel.json` 与 `examples/panel-starter/app.html` 到你的插件目录，替换 `id`、`title`、`resourceUri`、`initTool` 与 `mood`。
-2. 保持 HTML、JSON 与脚本文件为 **UTF-8 无 BOM**。
-3. 上线前逐项核对：
-   - 未在 `_meta` 声明 `com.google.antigravity/ui.entrypoints`，未在 `sidecar.json` 设置 `"has_web_ui": true` 或 `ui_config`。
-   - 未引用 Google Fonts 或其他外网字体 CDN，未在页面中硬编码密钥或本机绝对路径。
-   - 未出现 `transition: all`、`scale(0)`、`ease-in`。
-   - 同屏活体 `backdrop-filter` 层数不超过 2 层，`.dsnp-card` 等滚动卡片未叠加模糊。
-   - 所有数值指标与时间列已设置 `font-variant-numeric: tabular-nums`。
-   - 在 `dark` 与 `light` 两种主题下对比度清晰，并在 `data-motion="off"` 下表现正常。
-   - 对接 `any2agy-manager` 后，运行 `npm test` 验证规范测试通过。
-   - 核心交互时长使用 `calc(Nms * var(--motion-scale, 1))`，支持宿主统一动效速度。
+- **卡片静止**：禁止 `dsnpCardEnter` 入场弹跳与 `:hover { transform: translateY(...) }`。
+- **按钮零位移悬停**：禁止悬停 `translateY(-2.5px)` / `translateY(-1px)`、扫光 `::after`、波纹 `.hs-ripple`、磁吸弹簧 JS 或 `brightness(1.10)`；统一按下 `transform: scale(0.96)`。
+- **硬禁令**：严禁 `transition: all`、`scale(0)`、`ease-in`、`@media (prefers-reduced-motion: reduce)`；统一使用 `html[data-motion="full|subtle|off"]`。
+- **双主题对等**：面板自身 `:root` 必须同时提供 `html[data-theme="light"]` 对等变量，严禁暗色硬编码与末尾 `!important` 反覆盖补丁。
+- **跨面板自动化门禁**：提交前运行 `npm test`（含 `tests/panel-style-consistency.test.mjs`），确保全部面板与规范零漂移。

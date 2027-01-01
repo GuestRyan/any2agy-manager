@@ -1,6 +1,6 @@
 # any2agy-manager 开发者指南
 
-> 版本 `1.2.1` | Node.js `>=20` | 零第三方依赖
+> 版本 `1.3.0` | Node.js `>=20` | 零第三方依赖
 
 本文件承接原 README 中面向开发者的详细说明：目录结构、HTTP 接口、生命周期事件、面板清单示例、第三方样式对接与测试部署。
 
@@ -11,7 +11,7 @@ plugin.json                        插件清单（name=any2agy-manager）
 package.json                       包定义（npm test）
 sidecars/native-panels/            常驻后台服务入口与配置
 lib/                               注册表、进程池、回环 HTTP、CDP 注入与协议桥
-docs/PANEL_STYLE_SPEC.md           统一面板视觉规范（TCB_Style_S1）、变量与侧栏隔离规范
+docs/PANEL_STYLE_SPEC.md           统一面板视觉规范（TCB Style S19）、变量与侧栏隔离规范
 docs/ARCHITECTURE.md               架构组成与 v1.2.0 改名/兼容说明
 examples/panel-starter/            零依赖参考面板模板（native-panel.json + app.html）
 skills/dsh2agy-migrate/SKILL.md    DSH → AGY 四阶段迁移 Skill
@@ -41,7 +41,7 @@ tests/                             单元、集成与 Chromium E2E 测试
 | `POST` | `/api/auto-resume/quota-push` | 接收渲染层推送的额度快照并触发检测 |
 | `POST` / `GET` | `/api/events/:hook` | 生命周期事件总线（`onPilotDispatch` 等），支持专用 Bearer 令牌与 `?token=` 鉴权 |
 | `GET` | `/api/events` | 读取全部生命周期事件最新状态 |
-| `GET` | `/host/settings` | 宿主内建「原生管理器」界面（`TCB_Style_S1`，单焦点主卡、`data-motion` 与 `--motion-scale`） |
+| `GET` | `/host/settings` | 宿主内建「原生管理器」界面（`TCB Style S19`，单焦点主卡、`data-motion` 与 `--motion-scale`） |
 
 支持钩子：`onContextChange`、`onQuotaReset`、`onSessionStart`、`onThemeChange`、`onCostTick`、`onBranchChange`、`onPilotDispatch`。
 
@@ -75,7 +75,7 @@ tests/                             单元、集成与 Chromium E2E 测试
     "initTool": "demo_open_ui",
     "initArgs": {},
     "mood": "blue",
-    "styleSpec": "tcb-style-s1",
+    "styleSpec": "tcb-style-s19",
     "bridgeFile": "~/.gemini/antigravity/plugin_data/dsh2agy-demo/native-bridge.json"
   }
 }
@@ -83,7 +83,7 @@ tests/                             单元、集成与 Chromium E2E 测试
 
 ## 第三方开发者样式对接
 
-无需独立安装样式包。直接复制 `examples/panel-starter/` 下的 `native-panel.json` 与 `app.html` 到你的插件目录，并对照 [PANEL_STYLE_SPEC.md](PANEL_STYLE_SPEC.md) 配置 `mood`、使用 `.dsnp-*` 语义类与 CSS 变量即可获得统一的离线字体、深浅主题与三层玻璃材质。动效通过根元素 `data-motion="full|subtle|off"` 与 `--motion-scale` 统一控制，不使用浏览器媒体查询门控。
+无需独立安装样式包。直接复制 `examples/panel-starter/` 下的 `native-panel.json` 与 `app.html` 到你的插件目录，并对照 [PANEL_STYLE_SPEC.md](PANEL_STYLE_SPEC.md) 配置 `mood`、使用 `.tcb-*` / `.dsnp-*` 语义类与 CSS 变量即可获得统一的离线字体、深浅主题与三层玻璃材质。动效通过根元素 `data-motion="full|subtle|off"` 与 `--motion-scale` 统一控制，不使用浏览器媒体查询门控。
 
 ## 测试与部署
 
