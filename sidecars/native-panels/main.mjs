@@ -11,6 +11,7 @@ import { McpStdioPool } from '../../lib/mcp-stdio-pool.mjs';
 import { LocalPanelHttpHost } from '../../lib/local-http-host.mjs';
 import { CdpPanelHost } from '../../lib/cdp-panel-host.mjs';
 import { createReloadController } from '../../lib/reload-controller.mjs';
+import { createIdleReloadScheduler, writeReloadBridgeDescriptor, removeOwnReloadBridgeDescriptor } from '../../lib/idle-reload-scheduler.mjs';
 import { createAutoResumeService } from '../../lib/auto-resume-service.mjs';
 import { createEventBus } from '../../lib/event-bus.mjs';
 import { createPluginUpdater } from '../../lib/plugin-updater.mjs';
@@ -104,6 +105,11 @@ export async function startNativePanelsHost(options = {}) {
     },
     ...(options.dshUpstreamOptions || {}),
   });
+  const idleReloadScheduler = createIdleReloadScheduler({
+    dataDir,
+    reloadController: { execute: (mode) => reloadController.execute(mode) },
+    log,
+  });
   const httpHost = new LocalPanelHttpHost({
     pool,
     log,
@@ -111,6 +117,7 @@ export async function startNativePanelsHost(options = {}) {
     pluginUpdater,
     dshUpstreamSync,
     autoResumeService,
+    idleReloadScheduler,
     onAutoResumeTrigger: (summary) => panelHost?.notifyAutoResumeCheck?.(summary),
     onRescan: async () => {
       await reloadConfig();
@@ -123,6 +130,7 @@ export async function startNativePanelsHost(options = {}) {
   });
   await httpHost.start();
   eventBus.writeBridgeDescriptor({ url: httpHost.origin, token: httpHost.eventToken, pid: process.pid });
+  writeReloadBridgeDescriptor({ dataDir, url: httpHost.origin, token: httpHost.controlToken, pid: process.pid });
   panelHost = new CdpPanelHost({
     pool,
     httpHost,
@@ -166,7 +174,10 @@ export async function startNativePanelsHost(options = {}) {
     }).catch((err) => { log('panel prewarm failed (' + reason + '): ' + String(err && err.message || err)); return null; });
     return warmPromise;
   };
-  const onLeader = () => { warm('became leader'); };
+  const onLeader = () => {
+    writeReloadBridgeDescriptor({ dataDir, url: httpHost.origin, token: httpHost.controlToken, pid: process.pid });
+    warm('became leader');
+  };
   reloadConfig = async () => {
     if (stopped) return;
     if (reloading) { reloadQueued = true; return; }
@@ -236,6 +247,8 @@ export async function startNativePanelsHost(options = {}) {
       if (manifestTimer) { clearInterval(manifestTimer); manifestTimer = null; }
       if (autoResumeTimer) { clearInterval(autoResumeTimer); autoResumeTimer = null; }
       if (options.watchConfig !== false) { try { fs.unwatchFile(configFile, onConfigChange); } catch { /* ignore */ } }
+      idleReloadScheduler.stop();
+      removeOwnReloadBridgeDescriptor({ dataDir, pid: process.pid });
       eventBus.removeOwnBridgeDescriptor(process.pid);
       panelHost.removeListener('leader', onLeader);
       try { await panelHost.close(); } catch (err) { log('panel host close error: ' + String(err && err.message || err)); }
@@ -247,7 +260,7 @@ export async function startNativePanelsHost(options = {}) {
     return stopping;
   };
   return {
-    pluginId: PLUGIN_ID, version: PLUGIN_VERSION, dataDir, configFile, registry, pool, httpHost, panelHost, reloadController, autoResumeService, eventBus,
+    pluginId: PLUGIN_ID, version: PLUGIN_VERSION, dataDir, configFile, registry, pool, httpHost, panelHost, reloadController, idleReloadScheduler, autoResumeService, eventBus,
     get warmPromise() { return warmPromise; },
     health() { return { service: PLUGIN_ID, version: PLUGIN_VERSION, pid: process.pid, httpOrigin: httpHost.origin, uptimeMs: httpHost.startedAt ? Date.now() - httpHost.startedAt : 0, config: readConfig({ env, dataDir }), host: panelHost.health() }; },
     reloadConfig, updateHostConfig, stop,

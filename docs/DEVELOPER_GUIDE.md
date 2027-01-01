@@ -1,6 +1,6 @@
 # any2agy-manager 开发者指南
 
-> 版本 `1.2.0` | Node.js `>=20` | 零第三方依赖
+> 版本 `1.2.1` | Node.js `>=20` | 零第三方依赖
 
 本文件承接原 README 中面向开发者的详细说明：目录结构、HTTP 接口、生命周期事件、面板清单示例、第三方样式对接与测试部署。
 
@@ -31,7 +31,8 @@ tests/                             单元、集成与 Chromium E2E 测试
 | `GET` | `/panel/:id` | 返回注入宿主桥脚本的回环 HTML iframe |
 | `GET` | `/api/interfaces` | 查询宿主版本、接口、模式与预留钩子 |
 | `POST` | `/api/registry/rescan` | 立即重扫插件目录并热更新 |
-| `POST` | `/api/reload` | 触发热重载（`mode`: `plugins` / `page` / `app`） |
+| `POST` | `/api/reload` | 触发热重载（`mode`: `plugins` / `page` / `app`，支持页面 `?token=` 或 `reload-bridge.json` Bearer 令牌） |
+| `GET` / `POST` / `DELETE` | `/api/reload/schedule` | 查询、预约或取消无活跃对话自动重载/重启（仅限回环 `LS` 地址，令牌仅存内存） |
 | `GET` / `PUT` | `/api/config` | 读取或更新宿主配置（含 `titlebarReload` 与 `autoResumeOnWeeklyReset` 开关） |
 | `GET` | `/api/auto-resume` | 读取周额度重置自动续跑状态摘要 |
 | `POST` | `/api/auto-resume/report` | 上报触发额度限制的会话任务 |
@@ -43,6 +44,8 @@ tests/                             单元、集成与 Chromium E2E 测试
 | `GET` | `/host/settings` | 宿主内建「原生管理器」界面（`TCB_Style_S1`，单焦点主卡、`data-motion` 与 `--motion-scale`） |
 
 支持钩子：`onContextChange`、`onQuotaReset`、`onSessionStart`、`onThemeChange`、`onCostTick`、`onBranchChange`、`onPilotDispatch`。
+
+无活跃对话自动重载/重启 CLI：`node scripts/reload-cli.mjs <check|schedule|reload|status|cancel>`（`--mode plugins|page|app`、`--settle-sec`、`--timeout-sec`、`--wait-ready`、`--force`）。`page` 与 `app` 模式的 `reload` 默认先通过 `ConversationService` 核验活跃对话（含近期子会话），存在活跃会话或无法核验时拒绝执行并返回退出码 `2`。
 
 ## 面板清单示例（`native-panel.json`）
 

@@ -15,7 +15,7 @@ test('renderHostSettingsHtml 内嵌离线 Google Sans Flex 且符合 TCB_Style_S
   assert.equal(HOST_SETTINGS_PANEL_ID, '__host_settings__');
   assert.equal(HOST_SETTINGS_TITLE, '原生管理器');
   assert.equal(HOST_SETTINGS_SECTION_TITLE, '原生管理器');
-  assert.equal(PLUGIN_VERSION, '1.2.0');
+  assert.equal(PLUGIN_VERSION, '1.2.1');
   const markupOnly = html.replace(/<style>[\s\S]*?<\/style>/gi, '').replace(/<script>[\s\S]*?<\/script>/gi, '');
   assert.equal((markupOnly.match(/data-focal="true"/g) || []).length, 1, '每屏仅 1 张焦点主卡');
   assert.ok(markupOnly.includes('<section class="dsnp-card hs-card" data-focal="true" aria-label="宿主状态">'));

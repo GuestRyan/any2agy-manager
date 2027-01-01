@@ -1,6 +1,6 @@
 # any2agy-manager（原生管理器）
 
-> 版本 `1.2.0` | Node.js `>=20` | 零第三方依赖
+> 版本 `1.2.1` | Node.js `>=20` | 零第三方依赖
 
 Antigravity 原生管理器：把本机 MCP App（如 Agy-DSH通信、记忆库、小江挂件）从远程沙箱搬到本机回环页面，预热后台服务，并在主窗口提供统一的侧栏入口、设置页与插件管理。
 
@@ -9,6 +9,7 @@ Antigravity 原生管理器：把本机 MCP App（如 Agy-DSH通信、记忆库�
 - 自动发现本机插件目录里的面板清单，未提供清单时保留三款内建兼容面板（`pilot`、`memory`、`xiaojiang`）。
 - 统一界面：离线字体、深浅主题、6 色配色、单焦点主卡、细线分隔与清晰的主次按钮层级，支持 `data-motion="full|subtle|off"` 与 `--motion-scale` 动效速度。
 - 标题栏热重载按钮：左键热重载插件服务与面板，右键菜单只保留重载服务、刷新界面与重启 Antigravity 三项。
+- 无活跃对话自动重启 CLI：通过 `scripts/reload-cli.mjs` 检查活跃会话并预约在全部对话空闲后自动重载或重启。
 - 内建「原生管理器」界面：侧栏与 Antigravity 设置窗口均可进入，集中管理热重载开关、重载动作、周额度重置自动续跑、面板启停与目录重扫。
 - 侧栏隔离：各托管插件不单独暴露侧边栏设置入口，由原生管理器统一接管。
 - 双模传输：优先连接上游共享 HTTP 桥，中断或未就绪时自动回退私有子进程，恢复后自动切回。
@@ -35,3 +36,4 @@ robocopy "<插件源码目录>" "$env:USERPROFILE\.gemini\config\plugins\any2agy
 - 面板视觉与动效规范详见 [docs/PANEL_STYLE_SPEC.md](docs/PANEL_STYLE_SPEC.md)。
 - 架构组成与 v1.2.0 改名兼容说明详见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 - 最小可运行示例见 `examples/panel-starter/`；迁移流程见 `skills/dsh2agy-migrate/SKILL.md`。
+- 无活跃对话自动重载与重启命令见 `scripts/reload-cli.mjs`（`check` / `schedule` / `reload` / `status` / `cancel`）。
